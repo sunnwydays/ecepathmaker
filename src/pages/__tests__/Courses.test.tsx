@@ -49,7 +49,7 @@ describe('Courses page', () => {
         await user.type(inputBox, 'electronics');
 
         expect(screen.getByText(/Analog Electronics/)).toBeInTheDocument();
-        expect(screen.getByText(/Digital Electronics/)).toBeInTheDocument();
+        expect(screen.getByText(/^Digital Electronics/)).toBeInTheDocument();
         expect(screen.queryByText(/Probability and Applications/)).not.toBeInTheDocument();
         expect(screen.queryByText(/Random Processes/)).not.toBeInTheDocument();
     });
@@ -174,7 +174,7 @@ describe('Courses page', () => {
     it('shows the overview of groups when nothing is selected and selects from a chip', () => {
         renderPage();
         const overview = screen.getByTestId('group-overview');
-        expect(within(overview).getByRole('heading', { name: /Group 1/ })).toBeInTheDocument();
+        expect(within(overview).getByRole('heading', { name: /Area 1/ })).toBeInTheDocument();
         fireEvent.click(within(overview).getAllByRole('button', { name: /^ECE302/ })[0]);
         expect(screen.getByTestId('detail-code')).toHaveTextContent('ECE302');
     });

@@ -3,6 +3,7 @@ import { CourseList } from "../../types/types";
 import { getMembership } from "../../requirements/evaluate";
 import { getTextColor } from "../../utils/getTextColor";
 import { useCurriculum } from "../layout/Layout";
+import { groupText } from "../../utils/planner/buildPrompt";
 import { panel } from "../../styles/ui";
 
 interface Section {
@@ -37,7 +38,7 @@ const GroupOverview: FC<{
 
     const result: Section[] = curriculum.groups.map((group) => ({
       id: group.id,
-      title: `Group ${group.label}`,
+      title: groupText(curriculum, group.id),
       color: group.color,
       codes: sorted(byGroup.get(group.id) ?? []),
     }));
