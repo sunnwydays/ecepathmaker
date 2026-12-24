@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CircleHelp } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { CourseCardProps } from "../types/types";
 import {
@@ -10,6 +11,11 @@ import {
   ViewToggle,
 } from "../utils/componentImports";
 import Seo from "../components/seo/Seo";
+import GettingStarted from "../components/info/GettingStarted";
+import { useLayoutContext, useWidePage } from "../components/layout/Layout";
+import { iconButton } from "../styles/ui";
+
+const GUIDE_KEY = "hideGuide";
 
 const VIEWS = [
   { id: "grid", label: "Planner grid" },
@@ -17,6 +23,21 @@ const VIEWS = [
 ] as const;
 
 const Maker = () => {
+  useWidePage();
+
+  // Open for someone with nothing planned. It stays until closed, so that the
+  // grid does not jump when the first course lands on it.
+  const { coursesOnGrid } = useLayoutContext();
+  const [showGuide, setShowGuide] = useState(
+    () =>
+      localStorage.getItem(GUIDE_KEY) !== "true" &&
+      Object.values(coursesOnGrid).every((code) => !code)
+  );
+  const toggleGuide = (show: boolean) => {
+    setShowGuide(show);
+    localStorage.setItem(GUIDE_KEY, String(!show));
+  };
+
   // In the URL so that a reload halfway through filling in Magellan stays here
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get("view") === "magellan" ? "magellan" : "grid";
@@ -44,16 +65,29 @@ const Maker = () => {
         path="/"
         description="UofT Magellan move over, plan your upper-year ECE courses on a drag-and-drop grid that tracks requirements without wait"
       />
-      <ViewToggle
-        label="View"
-        options={VIEWS}
-        value={view}
-        onChange={(id) =>
-          setSearchParams(id === "magellan" ? { view: id } : {}, { replace: true })
-        }
-      />
+      <div className="flex items-start justify-between">
+        <ViewToggle
+          label="View"
+          options={VIEWS}
+          value={view}
+          onChange={(id) =>
+            setSearchParams(id === "magellan" ? { view: id } : {}, { replace: true })
+          }
+        />
+        {view === "grid" && !showGuide && (
+          <button
+            type="button"
+            onClick={() => toggleGuide(true)}
+            className={`gap-2 text-sm dark:text-gray-50 ${iconButton}`}
+          >
+            <CircleHelp aria-hidden className="size-4" />
+            How it works
+          </button>
+        )}
+      </div>
       {/* Hidden, not unmounted, so the filters are still set on the way back */}
       <div className={view === "grid" ? "" : "hidden"}>
+        {showGuide && <GettingStarted onDismiss={() => toggleGuide(false)} />}
         <CourseGrid
           setCustomInfo={setCustomInfo}
           setPreqString={setPreqString}
@@ -61,17 +95,24 @@ const Maker = () => {
         />
       </div>
       {view === "magellan" && <MagellanView />}
-      <hr className="mt-8 stroke-2" />
-      <div className="grid md:grid-cols-2 grid-cols-1 gap-x-16 dark:text-gray-50">
+      <hr className={`mt-8 stroke-2 ${view === "grid" ? "" : "hidden"}`} />
+      <div
+        className={`${
+          view === "grid" ? "grid" : "hidden"
+        } md:grid-cols-2 grid-cols-1 gap-x-16 dark:text-gray-50`}
+      >
         <div>
           <h2 className="mt-10 mb-4 text-2xl font-semibold">Load layout</h2>
           <p className=" mb-2 max-w-xl">
-            Paste your previously copied string or load from cache
+            Open one of your saved slots, or paste a layout string (from your own
+            backup or a friend)
           </p>
           <LoadLayout />
           <h2 className="mt-8 mb-4 text-2xl font-semibold">Save layout</h2>
           <p className="mb-2 max-w-xl">
-            Copy this string and save it for later or store layout in cache
+            Your grid already saves itself in this browser. Save it to a slot to
+            compare different plans, or copy this string to back it up or share
+            it. Sign in to get everything on your other devices.
           </p>
           <SaveLayout />
         </div>
