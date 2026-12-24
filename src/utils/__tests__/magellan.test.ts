@@ -2,7 +2,7 @@ import mockCourses from "../../data/mockCourses";
 import { magellanAreas, magellanOnlyNames } from "../../data/magellanForm";
 import { CourseList, CoursesOnGrid } from "../../types/types";
 import { emptyGrid } from "../emptyGrid";
-import { buildMagellanForm, defaultYears, sessionLabel, toSession } from "../magellan";
+import { buildMagellanForm, defaultYears, plannedInArea, sessionLabel, toSession } from "../magellan";
 
 const years = { third: 2026, fourth: 2027 };
 const build = (grid: Partial<CoursesOnGrid>, extra: CourseList = {}) =>
@@ -42,6 +42,25 @@ describe("Magellan's tables", () => {
         }
       }
     }
+  });
+});
+
+describe("plannedInArea", () => {
+  const area = (n: number) => magellanAreas[n - 1];
+
+  it("lists each planned course once, kernels first, in the column of its term", () => {
+    const sessions = { ECE302: "20269", ECE361: "20279", ECE466: "20281", ECE345: "20269" };
+    expect(plannedInArea(area(5), sessions)).toEqual([
+      { code: "ECE361", column: "F", session: "20279", kernel: true },
+      { code: "ECE302", column: "F", session: "20269", kernel: false },
+      { code: "ECE466", column: "S", session: "20281", kernel: false },
+    ]);
+    expect(plannedInArea(area(1), sessions)).toEqual([]);
+  });
+
+  it("points to the column Magellan has when the planned term is not there", () => {
+    // Magellan lists ECE461 in fall only
+    expect(plannedInArea(area(5), { ECE461: "20271" })[0].column).toBe("F");
   });
 });
 

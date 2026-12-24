@@ -55,6 +55,29 @@ describe('Magellan view', () => {
         expect(sessionKey()).toContain('20299');
     });
 
+    it('can show only the planned courses, and remembers it', () => {
+        renderMaker('/?view=magellan');
+        fireEvent.click(screen.getByText('Only mine'));
+        expect(within(section(/^Area 4/)).getAllByRole('listitem')).toHaveLength(1);
+        expect(section(/^Area 4/)).toHaveTextContent('20269Fall 2026ECE302H1F: Probability and Applications');
+        expect(within(section(/^Free/)).getAllByRole('listitem')).toHaveLength(1);
+        for (const empty of [/^Area 1/, /^Engineering Economics/, /^Capstone/, /^Humanities/]) {
+            expect(screen.queryByLabelText(empty, { selector: 'section' })).not.toBeInTheDocument();
+        }
+        cleanup();
+        renderMaker('/?view=magellan');
+        expect(screen.queryByLabelText(/^Area 1/, { selector: 'section' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('All courses'));
+        expect(section(/^Area 1/)).toBeInTheDocument();
+    });
+
+    it('says so when there is nothing to enter', () => {
+        localStorage.setItem('coursesOnGrid', JSON.stringify({ ...emptyGrid, 'XX.1': 'HPS120' }));
+        localStorage.setItem('magellanShow', 'mine');
+        renderMaker('/?view=magellan');
+        expect(screen.getByText(/Nothing to enter yet/)).toBeInTheDocument();
+    });
+
     it('copies the code the way Magellan writes it', async () => {
         const writeText = jest.fn().mockResolvedValue(undefined);
         Object.assign(navigator, { clipboard: { writeText } });

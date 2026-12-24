@@ -7,8 +7,8 @@ import {
   LoadLayout,
   MagellanView,
   SaveLayout,
+  ViewToggle,
 } from "../utils/componentImports";
-import { navPill, navPillActive, navPillIdle } from "../styles/ui";
 import Seo from "../components/seo/Seo";
 
 const VIEWS = [
@@ -44,25 +44,14 @@ const Maker = () => {
         path="/"
         description="UofT Magellan move over, plan your upper-year ECE courses on a drag-and-drop grid that tracks requirements without wait"
       />
-      <div
-        role="group"
-        aria-label="View"
-        className="mb-6 inline-flex gap-1 rounded-xl border border-neutral2 p-1 dark:border-gray-500 dark:text-gray-50"
-      >
-        {VIEWS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={view === id}
-            onClick={() =>
-              setSearchParams(id === "magellan" ? { view: id } : {}, { replace: true })
-            }
-            className={`${navPill} ${view === id ? navPillActive : navPillIdle}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <ViewToggle
+        label="View"
+        options={VIEWS}
+        value={view}
+        onChange={(id) =>
+          setSearchParams(id === "magellan" ? { view: id } : {}, { replace: true })
+        }
+      />
       {/* Hidden, not unmounted, so the filters are still set on the way back */}
       <div className={view === "grid" ? "" : "hidden"}>
         <CourseGrid

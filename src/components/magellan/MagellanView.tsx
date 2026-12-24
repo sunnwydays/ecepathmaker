@@ -10,21 +10,31 @@ import {
 import { ecePre2026 } from "../../requirements/curricula/ecePre2026";
 import { emptyState, input } from "../../styles/ui";
 import {
+  AreaCourse,
   BOXES,
   buildMagellanForm,
   defaultYears,
   GRID_TERMS,
+  plannedInArea,
   sessionLabel,
   StudyYears,
   toSession,
   TypedCourse,
 } from "../../utils/magellan";
 import CurriculumPicker from "../forms/CurriculumPicker";
+import ViewToggle from "../forms/ViewToggle";
 import Announcement from "../info/Announcement";
 import { useCurriculum, useLayoutContext } from "../layout/Layout";
 
 const YEARS_KEY = "magellanYears";
 const MAX_GAP = 3;
+
+const SHOW_KEY = "magellanShow";
+const SHOW = [
+  { id: "all", label: "All courses" },
+  { id: "mine", label: "Only mine" },
+] as const;
+type Show = (typeof SHOW)[number]["id"];
 
 const readYears = (): StudyYears => {
   try {
@@ -61,6 +71,19 @@ const Session: FC<{ value?: string }> = ({ value }) => (
   </span>
 );
 
+/** The session to pick, with the term spelled out */
+const LabelledSession: FC<{ value: string }> = ({ value }) => (
+  <span className="flex shrink-0 items-center gap-2">
+    <Session value={value} />
+    <span className="w-24 text-sm">{sessionLabel(value)}</span>
+  </span>
+);
+
+const KERNEL = "bg-[#ffff99] dark:bg-yellow-200/25";
+const CODE = "text-[#0000a8] dark:text-blue-200";
+const courseName = (code: string) =>
+  mockCourses[code]?.name ?? magellanOnlyNames[code];
+
 const Section: FC<{ title: string; children?: ReactNode }> = ({ title, children }) => (
   <section className="mt-8" aria-label={title}>
     <h3 className="bg-[#e2eaf9] px-1 text-lg font-bold text-[#001f4e] dark:bg-gray-600 dark:text-gray-50">
@@ -83,22 +106,21 @@ const Column: FC<{
     <ul>
       {[...kernels, ...area.others[term]].map((code, i) => {
         const session = sessions[code];
-        const name = mockCourses[code]?.name ?? magellanOnlyNames[code];
         return (
           <li key={code} className="flex items-center gap-2 py-0.5">
             <Session value={session} />
             <span
               className={`flex-1 px-1 leading-snug ${
-                i < kernels.length ? "bg-[#ffff99] dark:bg-yellow-200/25" : ""
+                i < kernels.length ? KERNEL : ""
               } ${session ? "font-semibold" : ""} ${
                 inOther.includes(code) ? "underline underline-offset-2" : ""
               }`}
             >
-              <span className="text-[#0000a8] dark:text-blue-200">
+              <span className={CODE}>
                 {magellanCode(code)}
                 {term}
               </span>
-              : {name}
+              : {courseName(code)}
             </span>
           </li>
         );
@@ -107,11 +129,31 @@ const Column: FC<{
   );
 };
 
+/** Only the planned courses of an area, one row each */
+const PlannedRows: FC<{ courses: AreaCourse[] }> = ({ courses }) => (
+  <ul className="mt-1">
+    {courses.map(({ code, column, session, kernel }) => (
+      <li key={code} className="flex items-center gap-2 py-0.5">
+        <LabelledSession value={session} />
+        <span className={`px-1 leading-snug ${kernel ? KERNEL : ""}`}>
+          <span className={`font-semibold ${CODE}`}>
+            {magellanCode(code)}
+            {column}
+          </span>
+          : {courseName(code)}
+        </span>
+      </li>
+    ))}
+  </ul>
+);
+
 const TypedRows: FC<{
   courses: TypedCourse[];
   boxes: number;
+  // Leaves out the boxes with nothing to type in
+  onlyMine: boolean;
   onCopyFailed: () => void;
-}> = ({ courses, boxes, onCopyFailed }) => {
+}> = ({ courses, boxes, onlyMine, onCopyFailed }) => {
   const [copied, setCopied] = useState("");
   useEffect(() => {
     if (!copied) return;
@@ -131,7 +173,7 @@ const TypedRows: FC<{
 
   return (
     <ul className="mt-2 flex flex-col gap-2">
-      {Array.from({ length: Math.max(boxes, courses.length) }, (_, i) => {
+      {Array.from({ length: onlyMine ? courses.length : Math.max(boxes, courses.length) }, (_, i) => {
         const course = courses[i];
         const code = course && magellanCode(course.code);
         return (
@@ -151,7 +193,11 @@ const TypedRows: FC<{
                 </>
               )}
             </span>
-            <Session value={course?.session} />
+            {onlyMine ? (
+              <LabelledSession value={course.session} />
+            ) : (
+              <Session value={course?.session} />
+            )}
             {course && (
               <span className="text-sm">
                 {course.placeholder
@@ -172,8 +218,15 @@ const TypedRows: FC<{
   );
 };
 
+const typedSections = [
+  { id: "otherDepartment", title: "Technical Elective from another engineering department" },
+  { id: "freeElective", title: "Free Electives" },
+  { id: "hssCs", title: "Humanities & Social Science (HSS) / Complementary Studies (CS)" },
+] as const;
+
 // A read-only copy of Magellan's "Edit Profile" page with the plan filled in,
-// to keep next to the real one while entering it there.
+// to keep next to the real one while entering it there. "Only mine" drops
+// everything that needs no input.
 const MagellanView: FC = () => {
   const { courses, coursesOnGrid } = useLayoutContext();
   const curriculum = useCurriculum();
@@ -182,6 +235,14 @@ const MagellanView: FC = () => {
   useEffect(() => {
     localStorage.setItem(YEARS_KEY, JSON.stringify(years));
   }, [years]);
+
+  const [show, setShow] = useState<Show>(() =>
+    localStorage.getItem(SHOW_KEY) === "mine" ? "mine" : "all"
+  );
+  useEffect(() => {
+    localStorage.setItem(SHOW_KEY, show);
+  }, [show]);
+  const onlyMine = show === "mine";
 
   const [copyFailed, setCopyFailed] = useState(false);
   useEffect(() => {
@@ -212,6 +273,12 @@ const MagellanView: FC = () => {
     ...new Set([years.third, ...Array.from({ length: 7 }, (_, i) => now - 3 + i)]),
   ].sort();
   const onCopyFailed = () => setCopyFailed(true);
+  const nothingPlanned =
+    onlyMine &&
+    !Object.keys(form.sessions).length &&
+    !form.economics &&
+    !form.capstone &&
+    typedSections.every(({ id }) => !form[id].length);
 
   return (
     <div className="dark:text-gray-50" data-testid="magellan-view">
@@ -272,61 +339,88 @@ const MagellanView: FC = () => {
           );
         })}
       </dl>
-      <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+      <p className="mt-3 mb-6 text-sm text-gray-600 dark:text-gray-300">
         Same order as Magellan's Edit Profile page. Pick the green sessions there.
-        Kernels are yellow, and underlined courses run in both terms. Courses in
-        your XX row are left out.
+        Kernels are yellow{onlyMine ? "" : ", and underlined courses run in both terms"}.
+        Courses in your XX row are left out.
       </p>
+      <ViewToggle label="Courses to show" options={SHOW} value={show} onChange={setShow} />
 
-      {magellanAreas.map((area) => (
-        <Section key={area.title} title={area.title}>
-          <div className="mt-1 grid grid-cols-2 gap-x-4">
-            <Column area={area} term="F" sessions={form.sessions} />
-            <Column area={area} term="S" sessions={form.sessions} />
-          </div>
-        </Section>
-      ))}
+      {/* The sections bring their own top margin */}
+      <div className="-mt-6">
+        {nothingPlanned && (
+          <p className={`${emptyState} mt-6`}>
+            Nothing to enter yet. Add courses to the planner grid first.
+          </p>
+        )}
 
-      <Section title="Engineering Economics (ECE472)">
-        <div className="mt-2">
-          <Session value={form.economics} />
-        </div>
-      </Section>
+        {magellanAreas.map((area) => {
+          const planned = plannedInArea(area, form.sessions);
+          if (onlyMine && !planned.length) return null;
+          return (
+            <Section key={area.title} title={area.title}>
+              {onlyMine ? (
+                <PlannedRows courses={planned} />
+              ) : (
+                <div className="mt-1 grid grid-cols-2 gap-x-4">
+                  <Column area={area} term="F" sessions={form.sessions} />
+                  <Column area={area} term="S" sessions={form.sessions} />
+                </div>
+              )}
+            </Section>
+          );
+        })}
 
-      <Section title="Capstone Course">
-        <div className="mt-2 flex items-center gap-4">
-          {magellanCapstones.map(([code]) => {
-            const chosen = form.capstone?.code === code;
-            return (
-              <span key={code} className={chosen ? "font-semibold" : ""}>
-                <span aria-hidden>{chosen ? "◉" : "○"}</span> {code}Y1
-                {chosen && <span className="sr-only"> (selected)</span>}
-              </span>
-            );
-          })}
-          <Session value={form.capstone?.session} />
-        </div>
-      </Section>
+        {(!onlyMine || form.economics) && (
+          <Section title="Engineering Economics (ECE472)">
+            <div className="mt-2">
+              {onlyMine && form.economics ? (
+                <LabelledSession value={form.economics} />
+              ) : (
+                <Session value={form.economics} />
+              )}
+            </div>
+          </Section>
+        )}
 
-      <Section title="Technical Elective from another engineering department">
-        <TypedRows
-          courses={form.otherDepartment}
-          boxes={BOXES.otherDepartment}
-          onCopyFailed={onCopyFailed}
-        />
-      </Section>
+        {(!onlyMine || form.capstone) && (
+          <Section title="Capstone Course">
+            {onlyMine && form.capstone ? (
+              <div className="mt-2 flex items-center gap-2">
+                <LabelledSession value={form.capstone.session} />
+                <span className={`px-1 font-semibold ${CODE}`}>{form.capstone.code}Y1</span>
+              </div>
+            ) : (
+              <div className="mt-2 flex items-center gap-4">
+                {magellanCapstones.map(([code]) => {
+                  const chosen = form.capstone?.code === code;
+                  return (
+                    <span key={code} className={chosen ? "font-semibold" : ""}>
+                      <span aria-hidden>{chosen ? "◉" : "○"}</span> {code}Y1
+                      {chosen && <span className="sr-only"> (selected)</span>}
+                    </span>
+                  );
+                })}
+                <Session value={form.capstone?.session} />
+              </div>
+            )}
+          </Section>
+        )}
 
-      <Section title="Free Electives">
-        <TypedRows
-          courses={form.freeElective}
-          boxes={BOXES.freeElective}
-          onCopyFailed={onCopyFailed}
-        />
-      </Section>
-
-      <Section title="Humanities & Social Science (HSS) / Complementary Studies (CS)">
-        <TypedRows courses={form.hssCs} boxes={BOXES.hssCs} onCopyFailed={onCopyFailed} />
-      </Section>
+        {typedSections.map(
+          ({ title, id }) =>
+            (!onlyMine || form[id].length > 0) && (
+              <Section key={id} title={title}>
+                <TypedRows
+                  courses={form[id]}
+                  boxes={BOXES[id]}
+                  onlyMine={onlyMine}
+                  onCopyFailed={onCopyFailed}
+                />
+              </Section>
+            )
+        )}
+      </div>
 
       {copyFailed && (
         <Announcement>Could not copy. Select the code and copy it yourself</Announcement>

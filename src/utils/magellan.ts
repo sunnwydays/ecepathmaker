@@ -1,4 +1,4 @@
-import { magellanAreas, magellanCapstones } from "../data/magellanForm";
+import { MagellanArea, magellanAreas, magellanCapstones } from "../data/magellanForm";
 import { CourseList, CoursesOnGrid, GridPositionBase } from "../types/types";
 
 /** The calendar years in which third and fourth year start (in September). */
@@ -60,6 +60,37 @@ const capstoneCodes = new Set(magellanCapstones.flat());
 // Course prefixes of the other engineering departments
 const ENGINEERING =
   /^(AER|APS|BME|CHE|CIV|CME|ESC|FOR|MIE|MIN|MSE|ROB)/;
+
+export interface AreaCourse {
+  code: string;
+  // The column to look in. The session's own term, unless Magellan only lists
+  // the course in the other one.
+  column: "F" | "S";
+  session: string;
+  kernel: boolean;
+}
+
+/** The planned courses of one area, each once, in Magellan's order. */
+export const plannedInArea = (
+  { kernels, others }: MagellanArea,
+  sessions: Record<string, string>
+): AreaCourse[] =>
+  [kernels, others].flatMap((block) =>
+    [...new Set([...block.F, ...block.S])]
+      .filter((code) => sessions[code])
+      .sort()
+      .map((code) => {
+        const session = sessions[code];
+        const term = session.endsWith("9") ? "F" : "S";
+        const other = term === "F" ? "S" : "F";
+        return {
+          code,
+          column: block[term].includes(code) ? term : other,
+          session,
+          kernel: block === kernels,
+        };
+      })
+  );
 
 /**
  * Sorts the courses on the grid into the parts of Magellan's edit form.
