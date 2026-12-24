@@ -68,7 +68,15 @@ const gettingStarted: FAQ = [
 const usingTheMaker: FAQ = [
     {
         question: "How do I use this?",
-        answer: "On the Maker page, drag courses onto the grid, which contains slots for your third and fourth years. All the courses from Magellan are available as well as custom courses. Save your progress by: logging in / using one of the 4 layout slots / copying the layout string."
+        answer: "On the Maker page, drag courses onto the grid, which contains slots for your third and fourth years. You can also click a course and press 'Add to grid' (it goes to the earliest term that works). The requirements below the grid update as you go, and Find next to an unmet one shows the courses that can fill it. All the courses from Magellan are available as well as custom courses. Save your progress by: logging in / using one of the 4 layout slots / copying the layout string."
+    },
+    {
+        question: "How do I get my plan into Magellan?",
+        answer: "Switch to the Magellan view above the grid and put it beside the real Magellan. It follows the order of the Edit Profile page and shows which session to pick for each course. Click a green session once you have entered it to tick it off. Choose 'Only mine' to hide everything you are not taking."
+    },
+    {
+        question: "What do 3F, 3S, 4F, 4S, stream and kernel mean?",
+        answer: "3F is third year fall, 3S third year winter, and 4F and 4S are the same for fourth year. A stream is what Magellan calls an area, such as Software. A kernel is a core course of a stream, marked (k): you need four from different streams for breadth if you were admitted before Fall 2026."
     },
     {
         question: "What are the XX slots for?",
@@ -88,7 +96,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "Can I add courses using the keyboard? / How can I quickly add courses copying another format (e.g. Magellan)?",
-        answer: "Type the course code into the filter search and press enter! For example, typing 'ECE344' and pressing enter when you have a blank grid will put ECE344 onto the first slot. Also works for non-text filters, such as stream."
+        answer: "Type the course code into the search box above the courses and press enter! For example, typing 'ECE344' and pressing enter when you have a blank grid will put ECE344 onto the first slot. Also works for non-text filters, such as stream."
     },
     {
         question: "How do I update a course (e.g. change the colour)?",
@@ -96,7 +104,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "Why is the grid red when I try to drag a course onto it?",
-        answer: "Invalid slots are red, and you will know why (invalid term (i.e. only offered in the fall but you are dragging it onto a winter term slot or vice versa) or missing prerequisites) when you try to drop onto the slot. An icon in the top right corner of each card appears if it is fall-only (leaf) or winter-only (snowflake). Click on the card to see prerequisites."
+        answer: "Invalid slots are red, and a message tells you why when you drop the course there: it is not offered that term, or a prerequisite is missing or too late. A course already on the grid gets a ⚠️ when it no longer fits, for example after you move its prerequisite. An icon in the top right corner of each card appears if it is fall-only (leaf) or winter-only (snowflake). Click on the card to see prerequisites."
     },
     {
         question: "What does it mean by 'not a real course'?",
