@@ -18,6 +18,17 @@ export const courseUpdates: CourseUpdate[] = [
   // ECE435 gained the (ECE216 or ECE355) prerequisite. CIV220 and PHY358 need
   // courses outside the usual ECE path, so they left the default list.
   { version: 2, upsert: ["ECE435"], remove: ["CIV220", "PHY358"] },
+  // 2026-27 course list: corrected terms and a title, and more HSS/CS courses.
+  {
+    version: 3,
+    upsert: [
+      "ECE461", "ENT200", "ENV100", "HPS120", "ESC203", "FOR308", "HPS202",
+      "ENV221", "ENV350", "HPS319", "MUN302", "PHS209", "HPS201", "HPS322",
+      "HPS318", "MUN402", "PHS211", "HPS250", "CLA204", "GGR124", "GGR252",
+      "HPS200", "LIN200", "SOC100", "APS510", "MUN202", "APS305", "CHE488",
+      "ECO102",
+    ],
+  },
 ];
 
 export const COURSE_DATA_VERSION =
