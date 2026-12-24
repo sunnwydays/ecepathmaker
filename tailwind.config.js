@@ -25,8 +25,8 @@ export default {
   		width: {
   			wp: '65%',
   			wpl: '80%',
-  			wps: '43rem',
-  			navFoot: '44.5rem'
+  			wps: '43.75rem',
+  			navFoot: '44.75rem'
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

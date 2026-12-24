@@ -13,7 +13,7 @@ const links = [
     { to: "/faq", label: "FAQs", end: false },
 ];
 
-const Navbar: FC<{ wide?: boolean }> = ({ wide = false }) => {
+const Navbar: FC<{ wide?: boolean; fluid?: boolean }> = ({ wide = false, fluid = false }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -70,7 +70,7 @@ const Navbar: FC<{ wide?: boolean }> = ({ wide = false }) => {
                 "
             />
             <div className={`
-                mx-auto ${wide ? 'xl:w-[90%] lg:w-[92%]' : 'lg:w-wpl'} w-wps
+                mx-auto ${wide ? 'xl:w-[90%] lg:w-[92%]' : 'lg:w-wpl'} ${fluid ? 'w-[calc(100%-1rem)] md:w-wps' : 'w-wps'}
                 flex justify-between items-center py-2
             `}>
                 <Link

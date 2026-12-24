@@ -1,5 +1,13 @@
-import { FC, ReactNode, useEffect, useMemo, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import {
+  createContext,
+  FC,
+  ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import mockCourses from "../../data/mockCourses";
 import {
   MagellanArea,
@@ -8,7 +16,8 @@ import {
   magellanOnlyNames,
 } from "../../data/magellanForm";
 import { ecePre2026 } from "../../requirements/curricula/ecePre2026";
-import { emptyState, input } from "../../styles/ui";
+import { evaluate } from "../../requirements/evaluate";
+import { buttonPrimary, emptyState, input, panelEdge, textLink } from "../../styles/ui";
 import {
   AreaCourse,
   BOXES,
@@ -21,11 +30,14 @@ import {
   toSession,
   TypedCourse,
 } from "../../utils/magellan";
+import { findGridProblems } from "../../utils/gridProblems";
 import CurriculumPicker from "../forms/CurriculumPicker";
 import ViewToggle from "../forms/ViewToggle";
 import Announcement from "../info/Announcement";
-import { useCurriculum, useLayoutContext } from "../layout/Layout";
+import { useCurriculum, useFluidPage, useLayoutContext } from "../layout/Layout";
+import { GridPositionBase } from "../../types/types";
 
+const MAGELLAN_URL = "https://magellan.ece.toronto.edu";
 const YEARS_KEY = "magellanYears";
 const MAX_GAP = 3;
 
@@ -35,6 +47,22 @@ const SHOW = [
   { id: "mine", label: "Only mine" },
 ] as const;
 type Show = (typeof SHOW)[number]["id"];
+
+// Which courses the student has already entered in Magellan, with the session
+// they were entered for: moving a course to another term unticks it.
+const ENTERED_KEY = "magellanEntered";
+type Entered = Record<string, string>;
+const readEntered = (): Entered => {
+  try {
+    return JSON.parse(localStorage.getItem(ENTERED_KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+};
+const EnteredContext = createContext<{
+  entered: Entered;
+  toggle: (code: string, session: string) => void;
+}>({ entered: {}, toggle: () => {} });
 
 const readYears = (): StudyYears => {
   try {
@@ -57,24 +85,53 @@ const readYears = (): StudyYears => {
 const magellanCode = (code: string) =>
   /H\d$/.test(code) ? code : `${code}H1`;
 
-/** Stands in for Magellan's session dropdown: shows what to pick there. */
-const Session: FC<{ value?: string }> = ({ value }) => (
-  <span
-    title={value && sessionLabel(value)}
-    className={`inline-block w-16 shrink-0 rounded border px-1.5 text-center text-sm tabular-nums ${
-      value
-        ? "border-green3 bg-green3 font-semibold text-white"
-        : "border-neutral3 text-gray-500 dark:border-gray-500 dark:text-gray-400"
-    }`}
-  >
-    {value ?? "Select"}
-  </span>
-);
+const sessionBox =
+  "inline-block w-[4.5rem] shrink-0 rounded border px-1 text-center text-sm tabular-nums";
+
+/**
+ * Stands in for Magellan's session dropdown: shows what to pick there. With a
+ * course code it is also a button that ticks the course off as entered.
+ */
+const Session: FC<{ value?: string; code?: string }> = ({ value, code }) => {
+  const { entered, toggle } = useContext(EnteredContext);
+  if (!value || !code) {
+    return (
+      <span
+        title={value && sessionLabel(value)}
+        className={`${sessionBox} ${
+          value
+            ? "border-green3 bg-green3 font-semibold text-white"
+            : "border-neutral3 text-gray-500 dark:border-gray-500 dark:text-gray-400"
+        }`}
+      >
+        {value ?? "Select"}
+      </span>
+    );
+  }
+  const done = entered[code] === value;
+  return (
+    <button
+      type="button"
+      aria-pressed={done}
+      aria-label={`${code} entered in Magellan, ${sessionLabel(value)}`}
+      title={`${sessionLabel(value)}. ${done ? "Entered: click to undo" : "Click once you have entered it"}`}
+      onClick={() => toggle(code, value)}
+      className={`${sessionBox} flex items-center justify-center gap-1 font-semibold transition-colors ${
+        done
+          ? "border-green3 bg-green1/40 text-green4 dark:bg-transparent dark:text-green1"
+          : "border-green3 bg-green3 text-white hover:bg-green4"
+      }`}
+    >
+      {done && <Check aria-hidden size={14} strokeWidth={3} />}
+      <span>{value}</span>
+    </button>
+  );
+};
 
 /** The session to pick, with the term spelled out */
-const LabelledSession: FC<{ value: string }> = ({ value }) => (
+const LabelledSession: FC<{ value: string; code: string }> = ({ value, code }) => (
   <span className="flex shrink-0 items-center gap-2">
-    <Session value={value} />
+    <Session value={value} code={code} />
     <span className="w-24 text-sm">{sessionLabel(value)}</span>
   </span>
 );
@@ -108,7 +165,7 @@ const Column: FC<{
         const session = sessions[code];
         return (
           <li key={code} className="flex items-center gap-2 py-0.5">
-            <Session value={session} />
+            <Session value={session} code={code} />
             <span
               className={`flex-1 px-1 leading-snug ${
                 i < kernels.length ? KERNEL : ""
@@ -134,7 +191,7 @@ const PlannedRows: FC<{ courses: AreaCourse[] }> = ({ courses }) => (
   <ul className="mt-1">
     {courses.map(({ code, column, session, kernel }) => (
       <li key={code} className="flex items-center gap-2 py-0.5">
-        <LabelledSession value={session} />
+        <LabelledSession value={session} code={code} />
         <span className={`px-1 leading-snug ${kernel ? KERNEL : ""}`}>
           <span className={`font-semibold ${CODE}`}>
             {magellanCode(code)}
@@ -177,7 +234,7 @@ const TypedRows: FC<{
         const course = courses[i];
         const code = course && magellanCode(course.code);
         return (
-          <li key={i} className="flex items-center gap-2">
+          <li key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <span className="flex h-8 w-44 shrink-0 items-center justify-between rounded border border-neutral3 bg-white pl-2 pr-1 font-mono text-sm dark:border-gray-500 dark:bg-gray-800">
               {course && !course.placeholder && (
                 <>
@@ -194,9 +251,9 @@ const TypedRows: FC<{
               )}
             </span>
             {onlyMine ? (
-              <LabelledSession value={course.session} />
+              <LabelledSession value={course.session} code={course.code} />
             ) : (
-              <Session value={course?.session} />
+              <Session value={course?.session} code={course?.code} />
             )}
             {course && (
               <span className="text-sm">
@@ -228,7 +285,9 @@ const typedSections = [
 // to keep next to the real one while entering it there. "Only mine" drops
 // everything that needs no input.
 const MagellanView: FC = () => {
-  const { courses, coursesOnGrid } = useLayoutContext();
+  // It has to fit next to the real Magellan in half a window
+  useFluidPage();
+  const { courses, coursesUsed, coursesOnGrid } = useLayoutContext();
   const curriculum = useCurriculum();
 
   const [years, setYears] = useState<StudyYears>(readYears);
@@ -244,6 +303,22 @@ const MagellanView: FC = () => {
   }, [show]);
   const onlyMine = show === "mine";
 
+  const [entered, setEntered] = useState<Entered>(readEntered);
+  useEffect(() => {
+    localStorage.setItem(ENTERED_KEY, JSON.stringify(entered));
+  }, [entered]);
+  const enteredContext = useMemo(
+    () => ({
+      entered,
+      toggle: (code: string, session: string) =>
+        setEntered((prev) => {
+          const { [code]: before, ...rest } = prev;
+          return before === session ? rest : { ...rest, [code]: session };
+        }),
+    }),
+    [entered]
+  );
+
   const [copyFailed, setCopyFailed] = useState(false);
   useEffect(() => {
     if (!copyFailed) return;
@@ -255,6 +330,23 @@ const MagellanView: FC = () => {
     () => buildMagellanForm(coursesOnGrid, courses, years),
     [coursesOnGrid, courses, years]
   );
+
+  // What Magellan would complain about, so it can be fixed on the grid first
+  const warnings = useMemo(() => {
+    const { results } = evaluate(curriculum, { courses, coursesUsed, coursesOnGrid });
+    const unmet = results.filter((r) => !r.met).map((r) => r.label);
+    const overloaded = GRID_TERMS.filter(
+      (term) => [1, 2, 3, 4, 5, 6].filter((n) => coursesOnGrid[`${term}.${n}` as GridPositionBase]).length > 5
+    );
+    return [
+      ...findGridProblems({ courses, coursesUsed, coursesOnGrid }).map((p) => p.message),
+      ...(unmet.length ? [`Requirements not met yet: ${unmet.join(", ")}`] : []),
+      ...overloaded.map(
+        (term) =>
+          `${term} has 6 courses. Preregistration takes 5 per term and may drop one at random`
+      ),
+    ];
+  }, [curriculum, courses, coursesUsed, coursesOnGrid]);
 
   if (curriculum.id !== ecePre2026.id) {
     return (
@@ -273,15 +365,63 @@ const MagellanView: FC = () => {
     ...new Set([years.third, ...Array.from({ length: 7 }, (_, i) => now - 3 + i)]),
   ].sort();
   const onCopyFailed = () => setCopyFailed(true);
-  const nothingPlanned =
-    onlyMine &&
-    !Object.keys(form.sessions).length &&
-    !form.economics &&
-    !form.capstone &&
-    typedSections.every(({ id }) => !form[id].length);
+  // Every course to enter, with its session
+  const toEnter: [string, string][] = [
+    ...Object.entries(form.sessions),
+    ...(form.economics ? [["ECE472", form.economics] as [string, string]] : []),
+    ...(form.capstone
+      ? [[form.capstone.code, form.capstone.session] as [string, string]]
+      : []),
+    ...typedSections.flatMap(({ id }) =>
+      form[id].map((c): [string, string] => [c.code, c.session])
+    ),
+  ];
+  const done = toEnter.filter(([code, session]) => entered[code] === session).length;
+  const nothingPlanned = !toEnter.length;
 
   return (
+    <EnteredContext.Provider value={enteredContext}>
     <div className="dark:text-gray-50" data-testid="magellan-view">
+      <div
+        className={`mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 bg-green1 bg-opacity-25 p-4 dark:bg-green4 dark:bg-opacity-40 ${panelEdge}`}
+      >
+        <ol className="min-w-60 max-w-3xl flex-1 list-decimal space-y-1 pl-5 text-sm">
+          <li>
+            Open Magellan beside this page, then go to View Profile and Edit Profile
+            on your <b className="font-semibold">main</b> profile.
+          </li>
+          <li>
+            Pick each green session there, then click it here to tick it off.
+          </li>
+          <li>
+            Press Evaluate, then Save Profile, before{" "}
+            <b className="font-semibold">January 30, 11:59 pm</b>. Only ECE courses
+            go to ACORN by themselves: add the others there yourself.
+          </li>
+        </ol>
+        <a
+          href={MAGELLAN_URL}
+          target="_blank"
+          rel="noreferrer"
+          className={`flex items-center gap-2 ${buttonPrimary}`}
+        >
+          Open Magellan <ExternalLink aria-hidden size={16} />
+        </a>
+      </div>
+      {!nothingPlanned && warnings.length > 0 && (
+        <div
+          role="note"
+          className={`mb-6 bg-comp1 bg-opacity-20 p-4 text-sm ${panelEdge}`}
+          data-testid="magellan-warnings"
+        >
+          <p className="font-semibold">⚠️ Fix these on the planner grid first</p>
+          <ul className="mt-1 list-disc pl-5">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-6">
         <CurriculumPicker />
         <label className="mb-4 flex items-center gap-2">
@@ -340,11 +480,33 @@ const MagellanView: FC = () => {
         })}
       </dl>
       <p className="mt-3 mb-6 text-sm text-gray-600 dark:text-gray-300">
-        Same order as Magellan's Edit Profile page. Pick the green sessions there.
+        Same order as Magellan's Edit Profile page.
         Kernels are yellow{onlyMine ? "" : ", and underlined courses run in both terms"}.
         Courses in your XX row are left out.
       </p>
-      <ViewToggle label="Courses to show" options={SHOW} value={show} onChange={setShow} />
+      <div className="sticky top-14 z-30 -mx-2 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 bg-white px-2 py-2 dark:bg-gray-700 [&>[role=group]]:mb-0">
+        <ViewToggle label="Courses to show" options={SHOW} value={show} onChange={setShow} />
+        {!nothingPlanned && (
+          <div className="flex items-center gap-3 text-sm" data-testid="entered-progress">
+            <span aria-hidden className="h-2 w-40 overflow-hidden rounded-full bg-neutral2 dark:bg-gray-500">
+              <span
+                className="block h-full rounded-full bg-green2 transition-[width] duration-200"
+                style={{ width: `${(done / toEnter.length) * 100}%` }}
+              />
+            </span>
+            <span className="tabular-nums" aria-live="polite">
+              {done === toEnter.length
+                ? "🎉 All entered! Now Evaluate and Save Profile"
+                : `${done} of ${toEnter.length} entered`}
+            </span>
+            {done > 0 && (
+              <button type="button" onClick={() => setEntered({})} className={textLink}>
+                Untick all
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* The sections bring their own top margin */}
       <div className="-mt-6">
@@ -362,7 +524,7 @@ const MagellanView: FC = () => {
               {onlyMine ? (
                 <PlannedRows courses={planned} />
               ) : (
-                <div className="mt-1 grid grid-cols-2 gap-x-4">
+                <div className="mt-1 grid sm:grid-cols-2 grid-cols-1 gap-x-4">
                   <Column area={area} term="F" sessions={form.sessions} />
                   <Column area={area} term="S" sessions={form.sessions} />
                 </div>
@@ -375,9 +537,9 @@ const MagellanView: FC = () => {
           <Section title="Engineering Economics (ECE472)">
             <div className="mt-2">
               {onlyMine && form.economics ? (
-                <LabelledSession value={form.economics} />
+                <LabelledSession value={form.economics} code="ECE472" />
               ) : (
-                <Session value={form.economics} />
+                <Session value={form.economics} code="ECE472" />
               )}
             </div>
           </Section>
@@ -387,11 +549,11 @@ const MagellanView: FC = () => {
           <Section title="Capstone Course">
             {onlyMine && form.capstone ? (
               <div className="mt-2 flex items-center gap-2">
-                <LabelledSession value={form.capstone.session} />
+                <LabelledSession value={form.capstone.session} code={form.capstone.code} />
                 <span className={`px-1 font-semibold ${CODE}`}>{form.capstone.code}Y1</span>
               </div>
             ) : (
-              <div className="mt-2 flex items-center gap-4">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {magellanCapstones.map(([code]) => {
                   const chosen = form.capstone?.code === code;
                   return (
@@ -401,7 +563,7 @@ const MagellanView: FC = () => {
                     </span>
                   );
                 })}
-                <Session value={form.capstone?.session} />
+                <Session value={form.capstone?.session} code={form.capstone?.code} />
               </div>
             )}
           </Section>
@@ -426,6 +588,7 @@ const MagellanView: FC = () => {
         <Announcement>Could not copy. Select the code and copy it yourself</Announcement>
       )}
     </div>
+    </EnteredContext.Provider>
   );
 };
 

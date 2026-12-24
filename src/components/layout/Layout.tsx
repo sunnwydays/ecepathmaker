@@ -48,6 +48,18 @@ interface LayoutProps {
 
 // Lets a page ask for a wider main area while it is shown
 const WidePageContext = createContext<(wide: boolean) => void>(() => {});
+// Lets a view shrink with a narrow window. Others keep the grid's width, and a
+// phone zooms out to fit it.
+const FluidPageContext = createContext<(fluid: boolean) => void>(() => {});
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useFluidPage() {
+  const setFluid = useContext(FluidPageContext);
+  useEffect(() => {
+    setFluid(true);
+    return () => setFluid(false);
+  }, [setFluid]);
+}
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useWidePage() {
@@ -205,6 +217,8 @@ const Layout: FC<LayoutProps> = ({ children }) => {
   }, [showSixth]);
 
   const [widePage, setWidePage] = useState(false);
+  const [fluidPage, setFluidPage] = useState(false);
+  const narrowWidth = fluidPage ? "w-[calc(100%-1rem)] md:w-wps" : "w-wps";
 
   // Client-side navigation keeps the scroll position, so reset it on a page
   // change. Keyed on pathname only (picking a course changes ?c= and must not
@@ -237,22 +251,24 @@ const Layout: FC<LayoutProps> = ({ children }) => {
       }}
     >
       <Seo jsonLd={siteJsonLd} />
-      <div className="min-h-screen flex flex-col w-max md:w-full bg-white dark:bg-gray-700 transition-colors duration-150">
+      <div className={`min-h-screen flex flex-col ${fluidPage ? "w-full" : "w-max min-w-full"} md:w-full bg-white dark:bg-gray-700 transition-colors duration-150`}>
         <div className="h-24" />
-        <Navbar wide={widePage} />
+        <Navbar wide={widePage} fluid={fluidPage} />
         <main
-          className={`flex-grow md:mx-auto mx-3 my-12 ${
+          className={`flex-grow md:mx-auto mx-2 self-center my-12 ${
             widePage
-              ? "xl:w-[90%] lg:w-[92%] w-wps"
-              : "lg:w-wpl w-wps"
+              ? `xl:w-[90%] lg:w-[92%] ${narrowWidth}`
+              : `lg:w-wpl ${narrowWidth}`
           }`}
         >
           <WidePageContext.Provider value={setWidePage}>
-            {children}
+            <FluidPageContext.Provider value={setFluidPage}>
+              {children}
+            </FluidPageContext.Provider>
           </WidePageContext.Provider>
           <Analytics />
         </main>
-        <Footer wide={widePage} />
+        <Footer wide={widePage} fluid={fluidPage} />
       </div>
     </LayoutContext.Provider>
   );

@@ -7,7 +7,7 @@ import { useArmed } from '../../utils/useArmed';
 
 const footerLink = "hover:text-green3 hover:underline dark:hover:text-green1";
 
-const Footer: FC<{ wide?: boolean }> = ({ wide = false }) => {
+const Footer: FC<{ wide?: boolean; fluid?: boolean }> = ({ wide = false, fluid = false }) => {
     const { pathname } = useLocation();
     const navigate = useNavigate();
 
@@ -58,14 +58,14 @@ const Footer: FC<{ wide?: boolean }> = ({ wide = false }) => {
 
 
     return (
-        <footer className="
-            border-t border-neutral2 bg-neutral1 md:w-full w-navFoot transition-colors duration-150
+        <footer className={`
+            border-t border-neutral2 bg-neutral1 md:w-full ${fluid ? "w-full" : "w-navFoot min-w-full"} transition-colors duration-150
             dark:border-gray-600 dark:bg-gray-800
-        ">
+        `}>
             <div className={`
                 mx-auto 
                 px-4 py-12 
-                ${wide ? 'xl:w-[90%] lg:w-[92%]' : 'lg:w-wpl'} w-wps 
+                ${wide ? 'xl:w-[90%] lg:w-[92%]' : 'lg:w-wpl'} ${fluid ? 'w-full md:w-wps' : 'w-wps'} 
                 text-gray-600 dark:text-gray-300
                 grid sm:grid-cols-2 grid-cols-1 
                 gap-4
