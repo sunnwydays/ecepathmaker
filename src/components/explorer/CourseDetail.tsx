@@ -1,6 +1,7 @@
 import { FC, ReactNode, useState } from "react";
 import { CourseList, CoursesOnGrid, CoursesUsed, YearTerm } from "../../types/types";
 import { coreCourses } from "../../data/coreCourses";
+import { reservedSeats, RESERVED_SEATS_YEAR } from "../../data/reservedSeats";
 import { useAddToGrid } from "../../utils/useAddToGrid";
 import { describeStatus, getCourseStatus, getTakeTerms } from "../../utils/courseStatus";
 import { getRequirements, Requirement, Unlock } from "../../utils/prereqGraph";
@@ -30,6 +31,27 @@ const CodeLink: FC<{
   ) : (
     <span className="text-gray-500 dark:text-gray-300">{code}</span>
   );
+
+const seatTerms = [
+  ["F", "fall"],
+  ["S", "winter"],
+  ["Y", "full year"],
+] as const;
+
+const ReservedSeats: FC<{ code: string }> = ({ code }) => {
+  const seats = reservedSeats[code];
+  if (!seats) return null;
+  const listed = seatTerms.filter(([term]) => seats[term] !== undefined);
+  const total = listed.reduce((sum, [term]) => sum + (seats[term] ?? 0), 0);
+
+  return (
+    <p className="text-sm">
+      Reserved engineering {total === 1 ? "seat" : "seats"} (
+      {RESERVED_SEATS_YEAR}):{" "}
+      {listed.map(([term, name]) => `${seats[term]} ${name}`).join(", ")}
+    </p>
+  );
+};
 
 const Section: FC<{ title: string; children: ReactNode }> = ({
   title,
@@ -111,6 +133,7 @@ const CourseDetail: FC<{
         {course.onlyF && " · Fall term only"}
         {course.onlyS && " · Winter term only"}
       </p>
+      <ReservedSeats code={code} />
       {status.kind === "canTake" && (
         <div className="flex items-center gap-3">
           {openTerms.length > 1 && (
