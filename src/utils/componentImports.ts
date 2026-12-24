@@ -17,6 +17,9 @@ export { default as FAQCard } from "../components/info/FAQCard";
 export { default as WillYouGraduate } from "../components/info/WillYouGraduate";
 export { default as SaveLayout } from "../components/forms/SaveLayout";
 
+// Magellan Components
+export { default as MagellanView } from "../components/magellan/MagellanView";
+
 // Layout Components
 export { default as Footer } from "../components/layout/Footer";
 export { default as Layout } from "../components/layout/Layout";

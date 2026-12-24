@@ -1,0 +1,74 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { Maker } from '../../utils/pageImports';
+import { Layout } from '../../utils/componentImports';
+import { emptyGrid } from '../../utils/emptyGrid';
+
+const renderMaker = (url = '/') =>
+    render(
+        <MemoryRouter initialEntries={[url]}><Layout>
+            <Maker />
+        </Layout></MemoryRouter>
+    );
+
+const section = (name: RegExp) => screen.getByLabelText(name, { selector: 'section' });
+const sessionKey = () => screen.getByTestId('session-key').textContent;
+
+describe('Magellan view', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        localStorage.setItem('coursesOnGrid', JSON.stringify({
+            ...emptyGrid, '3F.1': 'ECE302', '4F.1': 'CSC413',
+        }));
+        localStorage.setItem('magellanYears', JSON.stringify({ third: 2026, fourth: 2027 }));
+    });
+
+    it('is off by default, and the toggle switches both ways', () => {
+        renderMaker();
+        expect(screen.queryByTestId('magellan-view')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('Magellan view'));
+        expect(screen.getByTestId('magellan-view')).toBeInTheDocument();
+        expect(screen.getByTestId('grid').closest('.hidden')).not.toBeNull();
+        fireEvent.click(screen.getByText('Planner grid'));
+        expect(screen.queryByTestId('magellan-view')).not.toBeInTheDocument();
+        expect(screen.getByTestId('grid').closest('.hidden')).toBeNull();
+    });
+
+    it('shows the session of a course in every row it has', () => {
+        renderMaker('/?view=magellan');
+        for (const area of [/^Area 4/, /^Area 5/, /^Area 7/]) {
+            expect(within(section(area)).getAllByText('20269')).toHaveLength(2);
+        }
+        expect(within(section(/^Area 1/)).queryByText('20269')).not.toBeInTheDocument();
+        expect(within(section(/^Free/)).getByText('20279')).toBeInTheDocument();
+    });
+
+    it('keeps the gap when third year moves, and remembers the years', () => {
+        renderMaker('/?view=magellan');
+        fireEvent.change(screen.getByTestId('fourth-year'), { target: { value: '2028' } });
+        expect(sessionKey()).toContain('20289');
+        fireEvent.change(screen.getByTestId('third-year'), { target: { value: '2027' } });
+        expect(sessionKey()).toContain('20279');
+        expect(sessionKey()).toContain('20299');
+        cleanup();
+        renderMaker('/?view=magellan');
+        expect(sessionKey()).toContain('20299');
+    });
+
+    it('copies the code the way Magellan writes it', async () => {
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        Object.assign(navigator, { clipboard: { writeText } });
+        renderMaker('/?view=magellan');
+        fireEvent.click(screen.getByLabelText('Copy CSC413H1'));
+        expect(writeText).toHaveBeenCalledWith('CSC413H1');
+        expect(await screen.findByLabelText('Copied CSC413H1')).toBeInTheDocument();
+    });
+
+    it('says so for the 2026 curricula', () => {
+        renderMaker('/?view=magellan');
+        const view = screen.getByTestId('magellan-view');
+        const picker = within(view).getByTestId('curriculum-picker') as HTMLSelectElement;
+        fireEvent.change(picker, { target: { value: picker.options[1].value } });
+        expect(screen.getByText(/only covers students admitted before Fall 2026/)).toBeInTheDocument();
+    });
+});

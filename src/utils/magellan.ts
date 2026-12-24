@@ -1,0 +1,127 @@
+import { magellanAreas, magellanCapstones } from "../data/magellanForm";
+import { CourseList, CoursesOnGrid, GridPositionBase } from "../types/types";
+
+/** The calendar years in which third and fourth year start (in September). */
+export interface StudyYears {
+  third: number;
+  fourth: number;
+}
+
+export const GRID_TERMS = ["3F", "3S", "4F", "4S"] as const;
+export type GridTerm = (typeof GRID_TERMS)[number];
+
+/** A term as Magellan's dropdowns write it: the year, then 9 (fall) or 1 (winter). */
+export const toSession = (term: GridTerm, { third, fourth }: StudyYears): string => {
+  const start = term[0] === "3" ? third : fourth;
+  return term[1] === "F" ? `${start}9` : `${start + 1}1`;
+};
+
+/** "Fall 2026", "Winter 2027" */
+export const sessionLabel = (session: string): string =>
+  `${session.endsWith("9") ? "Fall" : "Winter"} ${session.slice(0, 4)}`;
+
+/** Magellan is filled in ahead of September, so third year starts at the next one. */
+export const defaultYears = (today = new Date()): StudyYears => {
+  const third = today.getFullYear() + (today.getMonth() >= 8 ? 1 : 0);
+  // Most students do PEY between third and fourth year
+  return { third, fourth: third + 2 };
+};
+
+export interface TypedCourse {
+  code: string;
+  name: string;
+  session: string;
+  // AAA000, CST000, HSS000: stands for a course that is not chosen yet
+  placeholder: boolean;
+}
+
+export interface MagellanForm {
+  // Session of every course that has a row in the area tables
+  sessions: Record<string, string>;
+  economics?: string;
+  capstone?: { code: string; session: string };
+  // The boxes where a code is typed in. A list can be longer than the number
+  // of boxes Magellan has.
+  otherDepartment: TypedCourse[];
+  freeElective: TypedCourse[];
+  hssCs: TypedCourse[];
+}
+
+/** How many boxes Magellan has for each kind of typed-in course */
+export const BOXES = { otherDepartment: 1, freeElective: 1, hssCs: 4 };
+
+const tableCodes = new Set(
+  magellanAreas.flatMap(({ kernels, others }) => [
+    ...kernels.F, ...kernels.S, ...others.F, ...others.S,
+  ])
+);
+const capstoneCodes = new Set(magellanCapstones.flat());
+
+// Course prefixes of the other engineering departments
+const ENGINEERING =
+  /^(AER|APS|BME|CHE|CIV|CME|ESC|FOR|MIE|MIN|MSE|ROB)/;
+
+/**
+ * Sorts the courses on the grid into the parts of Magellan's edit form.
+ * Courses in the XX row were taken before third year, so Magellan already has
+ * them and they are left out.
+ */
+export const buildMagellanForm = (
+  coursesOnGrid: CoursesOnGrid,
+  courses: CourseList,
+  years: StudyYears
+): MagellanForm => {
+  const form: MagellanForm = {
+    sessions: {},
+    otherDepartment: [],
+    freeElective: [],
+    hssCs: [],
+  };
+  const typed: TypedCourse[] = [];
+
+  for (const term of GRID_TERMS) {
+    const session = toSession(term, years);
+    for (let slot = 1; slot <= 6; slot++) {
+      const code = coursesOnGrid[`${term}.${slot}` as GridPositionBase];
+      if (!code || !courses[code]) continue;
+
+      if (tableCodes.has(code)) {
+        form.sessions[code] = session;
+      } else if (code === "ECE472") {
+        form.economics = session;
+      } else if (capstoneCodes.has(code)) {
+        // Terms go in order, so the first half found is when it starts
+        const pair = magellanCapstones.find((halves) => halves.includes(code))!;
+        form.capstone ??= { code: pair[0], session };
+      } else {
+        typed.push({
+          code,
+          name: courses[code].name,
+          session,
+          placeholder: code.endsWith("000"),
+        });
+      }
+    }
+  }
+
+  // Courses for degree credit get the boxes before extra (EXT) ones
+  const isExtra = ({ code }: TypedCourse) => Number(Boolean(courses[code].isExtra));
+  typed.sort((a, b) => isExtra(a) - isExtra(b));
+
+  for (const course of typed) {
+    const { isCS, isHSS } = courses[course.code];
+    // A free elective can be anything, so it takes what the other boxes cannot
+    if ((isCS || isHSS) && form.hssCs.length < BOXES.hssCs) {
+      form.hssCs.push(course);
+    } else if (
+      !isCS && !isHSS &&
+      ENGINEERING.test(course.code) &&
+      form.otherDepartment.length < BOXES.otherDepartment
+    ) {
+      form.otherDepartment.push(course);
+    } else {
+      form.freeElective.push(course);
+    }
+  }
+  return form;
+};
