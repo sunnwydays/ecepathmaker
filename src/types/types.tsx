@@ -38,6 +38,11 @@ export interface MakerCardProps extends DraggableCardProps {
     valid: boolean;
     // Only for cards on the grid: switches the extra (EXT) flag
     onToggleExtra?: () => void;
+    // Puts the card on the grid, or takes it off, without dragging
+    onAdd?: () => void;
+    onRemove?: () => void;
+    // Why the course cannot be taken in the term it is in
+    problem?: string;
     // Smaller card for a grid cell while the sixth column is visible
     compact?: boolean;
     // The copy that follows the pointer while dragging
@@ -205,6 +210,7 @@ export interface FilterState {
     isSciMath: boolean;
     isArtSci: boolean;
     isEng: boolean;
+    isKernel?: boolean;
 };
 
 export interface AuthContextType {

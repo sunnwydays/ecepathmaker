@@ -10,4 +10,5 @@ export const defaultFilters: FilterState = {
   isSciMath: false,
   isArtSci: false,
   isEng: false,
+  isKernel: false,
 };

@@ -1,4 +1,4 @@
-import { FC } from "react";
+import { FC, ReactNode } from "react";
 import { cellSize } from "./cellSize";
 import { MakerCardProps } from "../../types/types";
 import { Draggable } from "../../utils/componentImports";
@@ -12,6 +12,36 @@ import {
   getStreamLabels,
   getGroupColor,
 } from "../../utils/utilImports";
+
+// A small button on an expanded card. The card itself is a button, so these
+// cannot be real ones.
+const CardAction: FC<{
+  onAct: () => void;
+  className: string;
+  label?: string;
+  testId: string;
+  children: ReactNode;
+}> = ({ onAct, className, label, testId, children }) => (
+  <div
+    role="button"
+    tabIndex={0}
+    aria-label={label}
+    data-testid={testId}
+    className={className}
+    onClick={(e) => {
+      e.stopPropagation();
+      onAct();
+    }}
+    onKeyDown={(e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onAct();
+    }}
+  >
+    {children}
+  </div>
+);
 
 // Details of an expanded card fade in once the size change is under way
 const DETAIL_IN = "animate-in fade-in duration-150 delay-150 fill-mode-backwards";
@@ -67,13 +97,16 @@ const MakerCard: FC<MakerCardProps> = (props) => {
       {(isExpanded) => {
         // Compact only applies to the collapsed card; the expanded one is full size
         const compact = props.compact && !isExpanded;
+        const action = props.onAdd ?? props.onRemove;
         return (
         <article
           className={`
                     text-xs
                     ${
                       isExpanded
-                        ? "size-[10rem] border-2 border-black border-opacity-20"
+                        ? `w-[10rem] ${
+                            action ? "h-[11.5rem] pb-8" : "h-[10rem]"
+                          } border-2 border-black border-opacity-20`
                         : cellSize(compact).size
                     }
                     transition-[width,height]
@@ -81,6 +114,7 @@ const MakerCard: FC<MakerCardProps> = (props) => {
                     rounded-md
                     relative
                     ${props.valid ? textColor : "text-black text-opacity-40"}
+                    ${props.problem ? "ring-2 ring-comp3 ring-offset-1 dark:ring-offset-gray-700" : ""}
                 `}
           style={{
             backgroundColor: props.valid
@@ -130,9 +164,36 @@ const MakerCard: FC<MakerCardProps> = (props) => {
           {isExpanded && props.coreq && props.coreq.length > 0 && (
             <p className={DETAIL_IN}>Coreq: {getPreqLabels(props.coreq)}</p>
           )}
+          {isExpanded && props.problem && (
+            <p className={`${DETAIL_IN} px-1 text-center font-semibold leading-tight`}>
+              ⚠️ {props.problem}
+            </p>
+          )}
+          {!isExpanded && props.problem && (
+            <span
+              className="absolute bottom-0 right-0 p-1 text-xs"
+              title={props.problem}
+              data-testid="problem-badge"
+            >
+              ⚠️
+            </span>
+          )}
+          {isExpanded && action && (
+            <CardAction
+              onAct={action}
+              testId={props.onAdd ? "card-add" : "card-remove"}
+              className={`${DETAIL_IN} absolute bottom-1.5 inset-x-2 rounded-md py-1 text-center text-xs font-semibold ${
+                props.onAdd
+                  ? "bg-green4 text-white hover:bg-green3"
+                  : "bg-white bg-opacity-60 text-black hover:bg-opacity-90"
+              }`}
+            >
+              {props.onAdd ? "+ Add to grid" : "Remove from grid"}
+            </CardAction>
+          )}
           {isExpanded && props.onToggleExtra && (
             <div
-              className={`${DETAIL_IN} absolute top-0 right-10 text-[10px] font-medium leading-none rounded-full p-1 border border-black border-opacity-30 ${
+              className={`${DETAIL_IN} absolute top-0 right-12 text-[10px] font-medium leading-none rounded-full p-1 border border-black border-opacity-30 ${
                 props.isExtra ? "bg-black bg-opacity-30" : "bg-white bg-opacity-20"
               }`}
               onClick={(e) => {
@@ -155,7 +216,7 @@ const MakerCard: FC<MakerCardProps> = (props) => {
           )}
           {isExpanded && (
             <div // because button cannot be a child of a button
-              className={`${DETAIL_IN} absolute top-0 right-4 text-xs rounded-full p-1`}
+              className={`${DETAIL_IN} absolute top-0 right-6 text-xs rounded-full p-1`}
               onClick={handleEdit}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" && e.key !== " ") return;
@@ -189,7 +250,10 @@ const MakerCard: FC<MakerCardProps> = (props) => {
             else if (props.onlyS) icon = "❄️";
 
             return icon && (
-              <span className="absolute top-0 right-0 text-xs bg-white bg-opacity-20 rounded-full p-1">
+              <span
+                className="absolute top-0 right-0 text-xs bg-white bg-opacity-20 rounded-full p-1"
+                title={props.onlyF ? "Fall only" : "Winter only"}
+              >
                 {icon}
               </span>
             );

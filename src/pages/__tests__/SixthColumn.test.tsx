@@ -16,7 +16,8 @@ const loadString = (str: string) => {
 };
 
 const grid = () => screen.getByTestId('grid');
-const slotCount = () => grid().children.length;
+const slots = () => Array.from(grid().children).filter((c) => !c.hasAttribute('data-row-label'));
+const slotCount = () => slots().length;
 
 // Six courses in 3F, so the sixth is in the 3F.6 slot
 const SIX_IN_3F =
@@ -30,12 +31,12 @@ describe('Sixth column', () => {
     it('is hidden by default and the toggle shows and hides it', () => {
         renderMaker();
         expect(slotCount()).toBe(25);
-        expect(grid()).toHaveClass('grid-cols-5');
+        expect(grid()).toHaveClass('grid-cols-[1.25rem_repeat(5,auto)]');
         expect(screen.getByTestId('toggle-sixth')).toHaveAttribute('aria-checked', 'false');
 
         fireEvent.click(screen.getByTestId('toggle-sixth'));
         expect(slotCount()).toBe(30);
-        expect(grid()).toHaveClass('grid-cols-6');
+        expect(grid()).toHaveClass('grid-cols-[1.25rem_repeat(6,auto)]');
         expect(screen.getByTestId('toggle-sixth')).toHaveAttribute('aria-checked', 'true');
         expect(within(grid()).getByText('3F.6')).toBeInTheDocument();
 
@@ -123,7 +124,7 @@ describe('Grid row order', () => {
 
     it('shows the XX row first and the terms after it in order', () => {
         renderMaker();
-        const labels = Array.from(grid().children).map((c) => c.textContent);
+        const labels = slots().map((c) => c.textContent);
         expect(labels.slice(0, 5)).toEqual(['XX.1', 'XX.2', 'XX.3', 'XX.4', 'XX.5']);
         expect(labels.slice(5, 10)).toEqual(['3F.1', '3F.2', '3F.3', '3F.4', '3F.5']);
         expect(labels.slice(20)).toEqual(['4S.1', '4S.2', '4S.3', '4S.4', '4S.5']);

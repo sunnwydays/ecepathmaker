@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useMemo, useRef, createRef } from "react";
+import { FC, useState, useEffect, useMemo, createRef } from "react";
 import {
   CourseGridProps,
   FilterState,
@@ -35,8 +35,11 @@ import { getYearTerm } from "../../utils/getYearTerm";
 import Announcement from "../info/Announcement";
 import NoCourses from "../info/NoCourses";
 import { defaultFilters } from "../../utils/defaultFilters";
-import { buttonSecondary } from "../../styles/ui";
+import { buttonSecondary, textLink } from "../../styles/ui";
 import { addDependencies } from "../../utils/utilImports";
+import { explainTerm, findGridProblems, termName } from "../../utils/gridProblems";
+import { Notice, useQuickAdd } from "../../utils/useQuickAdd";
+import TextInput from "../forms/TextInput";
 import { emptyGrid, filterCourses } from "../../utils/utilImports";
 import { evaluate, getMembership, hasFlag } from "../../requirements/evaluate";
 import { useCurriculum, useLayoutContext } from "../layout/Layout";
@@ -45,16 +48,16 @@ import { clearExtra, toggleExtra } from "../../utils/extraCourses";
 // Display order of the grid only: XX (courses taken before third year) is
 // first. The layout string and the grid's key order still end with XX.
 const ROWS = ["XX", "3F", "3S", "4F", "4S"] as const;
+const ROW_LABELS: Record<(typeof ROWS)[number], string> = {
+  XX: "XX · Before 3rd yr",
+  "3F": "3F · 3rd yr fall",
+  "3S": "3S · 3rd yr winter",
+  "4F": "4F · 4th yr fall",
+  "4S": "4S · 4th yr winter",
+};
+const NOTICE_MS = 4000;
 const FIVE_COLUMNS = [1, 2, 3, 4, 5];
 const SIX_COLUMNS = [1, 2, 3, 4, 5, 6];
-
-enum DropError {
-  NONE = "NONE",
-  PREREQ = "PREREQ",
-  COREQ = "COREQ",
-  DEPEND = "DEPEND",
-  TERM = "TERM",
-}
 
 const CourseGrid: FC<CourseGridProps> = ({
   setCustomInfo,
@@ -79,17 +82,7 @@ const CourseGrid: FC<CourseGridProps> = ({
   const sixthVisible = showSixth || sixthFilled;
   const columns = sixthVisible ? SIX_COLUMNS : FIVE_COLUMNS;
 
-  const [filters, setFilters] = useState<FilterState>({
-    searchTerm: "",
-    streams: [],
-    availableF: true,
-    availableS: true,
-    isCS: false,
-    isHSS: false,
-    isSciMath: false,
-    isArtSci: false,
-    isEng: false,
-  });
+  const [filters, setFilters] = useState<FilterState>({ ...defaultFilters });
 
   const initialValidYearTerms = useMemo<ValidYearTerms>(
     () =>
@@ -152,89 +145,53 @@ const CourseGrid: FC<CourseGridProps> = ({
       [code]: "" as GridPosition,
     }));
     setCourses((prev) => clearExtra(prev, [String(code)]));
-    setCurrDeps(new Set());
-    setDropError(DropError.NONE);
   }
 
-  const [courseToRemove, setCourseToRemove] = useState<UniqueIdentifier>();
-  const [currDeps, setCurrDeps] = useState<Set<UniqueIdentifier>>(new Set());
+  const plan = { courses, coursesUsed, coursesOnGrid };
+  const problems = useMemo(
+    () => findGridProblems({ courses, coursesUsed, coursesOnGrid }),
+    [courses, coursesUsed, coursesOnGrid]
+  );
 
-  // Remove a course from the grid safely by checking dependencies
-  // Returns true if no dependency on grid, false otherwise
-  const checkPreqRemove = (course: UniqueIdentifier, slot: GridPosition): boolean => {
-    const deps = dependencies.get(course);
-    if (deps) {
-      // check if any dependencies are on the grid
-      for (const dep of deps) {
-        const depPreqs = courses[dep].preq ?? [];
-        if (coursesUsed[dep]) {
-          // check if course is a OR prereq
-          for (const andPreq of depPreqs) {
-            if (Array.isArray(andPreq)) {
-              // not a problem if there is another OR preq on grid - minimum 2 to ignore
-              let numOrPreqs = 0;
-              for (const orPreq of andPreq) {
-                if (numOrPreqs >= 2) break;
-                if (coursesUsed[orPreq]) numOrPreqs++;
-              }
-              if (numOrPreqs >= 2) {
-                for (const orPreq of andPreq) {
-                  if (course == orPreq) {
-                    // skip any more checking, it's good
-                    removeCourseFromSlot(course, slot);
-                    return true;
-                  }
-                }
-              } else {
-                currDeps.add(dep);
-              }
-            } else {
-              // removing an AND preq is not okay
-              currDeps.add(dep);
-            }
-          }
-        }
+  // Something to tell the user, shown for a few seconds
+  const [notice, setNotice] = useState<Notice | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const refuse = (message: string) => setNotice({ success: false, message });
 
-        const depCoreqs = courses[dep].coreq ?? [];
-        if (coursesUsed[dep]) {
-          // check if course is a OR prereq
-          for (const andPreq of depCoreqs) {
-            if (Array.isArray(andPreq)) {
-              // not a problem if there is another OR preq on grid - minimum 2 to ignore
-              let numOrPreqs = 0;
-              for (const orPreq of andPreq) {
-                if (numOrPreqs >= 2) break;
-                if (coursesUsed[orPreq]) numOrPreqs++;
-              }
-              if (numOrPreqs >= 2) {
-                for (const orPreq of andPreq) {
-                  if (course == orPreq) {
-                    // skip any more checking, it's good
-                    removeCourseFromSlot(course, slot);
-                    return true;
-                  }
-                }
-              } else {
-                currDeps.add(dep);
-              }
-            } else {
-              // removing an AND preq is not okay
-              currDeps.add(dep);
-            }
-          }
-        }
-      }
+  // Takes a course off the grid, unless another course there needs it.
+  // Returns whether it was removed.
+  const removeSafely = (code: UniqueIdentifier, slot: GridPosition): boolean => {
+    const already = new Set(problems.map((p) => p.code));
+    const needing = findGridProblems({
+      courses,
+      coursesUsed: { ...coursesUsed, [code]: "" } as CoursesUsed,
+      coursesOnGrid: slot ? { ...coursesOnGrid, [slot]: "" } : coursesOnGrid,
+    })
+      .map((p) => p.code)
+      .filter((other) => other !== code && !already.has(other));
 
-      if (currDeps.size) {
-        setCourseToRemove(course);
-        setDropError(DropError.DEPEND);
-        return false;
-      }
+    if (needing.length) {
+      refuse(
+        `${needing.join(", ")} need${needing.length === 1 ? "s" : ""} ${code}, so remove ${
+          needing.length === 1 ? "it" : "them"
+        } first`
+      );
+      return false;
     }
-
-    removeCourseFromSlot(course, slot);
+    removeCourseFromSlot(code, slot);
     return true;
-  }
+  };
+
+  const { add, addOnlyMatch } = useQuickAdd(filters, setFilters);
+  const addCourse = (code: string) => {
+    const result = add(code);
+    if (result.success) setLanded(code);
+    setNotice(result);
+  };
 
   const handleDragStart = (e: DragStartEvent) => {
     setActiveCourse(e.active.id);
@@ -260,31 +217,16 @@ const CourseGrid: FC<CourseGridProps> = ({
       
     if (!over) {
       // a card dropped from the bucket onto nothing has not moved
-      if (checkPreqRemove(code, sourceContainer) && sourceContainer) setLanded(code);
-      return;
-    }
-
-    // term offering restrictions
-    const targetTerm = (over.id as string)[1];
-    const course = courses[active.id as string];
-
-    if (
-      (course.onlyF && targetTerm === "S") ||
-      (course.onlyS && targetTerm === "F")
-    ) {
-      setCourseToRemove(code);
-      setDropError(DropError.TERM);
+      if (removeSafely(code, sourceContainer) && sourceContainer) setLanded(code);
       return;
     }
 
     const yearTerm = getYearTerm(over.id as GridPosition);
-
     if (!validYearTerms[yearTerm]) {
-      // somewhat accounting for moving prereq after moving the course
-      if (!validYearTerms[getYearTerm(sourceContainer)]) {
-        removeCourseFromSlot(code, sourceContainer);
-      }
-      setDropError(DropError.PREREQ);
+      refuse(
+        explainTerm(String(code), yearTerm, plan) ??
+          `${code} cannot be taken in ${termName(yearTerm)}`
+      );
       return;
     }
 
@@ -298,7 +240,7 @@ const CourseGrid: FC<CourseGridProps> = ({
 
     // Remove the course at destination if it doesn't have dependencies on grid
     if (courseAtDestination && 
-        !checkPreqRemove(courseAtDestination, over.id as GridPosition)) {
+        !removeSafely(courseAtDestination, over.id as GridPosition)) {
       return;
     }
 
@@ -317,25 +259,6 @@ const CourseGrid: FC<CourseGridProps> = ({
       [code]: over.id as GridPosition,
     }));
   };
-
-  const [dropError, setDropError] = useState<DropError>(DropError.NONE);
-  const timeoutRef = useRef<NodeJS.Timeout>();
-
-  useEffect(() => {
-    if (dropError !== DropError.NONE) {
-      timeoutRef.current = setTimeout(() => {
-        setDropError(DropError.NONE);
-        setCourseToRemove("");
-        setCurrDeps(new Set());
-      }, 2000);
-    }
-
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, [dropError]);
 
   // Clear goes straight through; the announcement offers Undo for a few seconds
   const UNDO_MS = 5000;
@@ -430,6 +353,23 @@ const CourseGrid: FC<CourseGridProps> = ({
     return codeA.localeCompare(codeB);
   };
 
+  const problemOf = Object.fromEntries(problems.map((p) => [p.code, p.message]));
+
+  // The filter panel is below, so say here when it is hiding courses
+  const activeFilters = [
+    ...(filters.streams.length
+      ? [`stream ${[...filters.streams].sort().join(", ")}`]
+      : []),
+    ...(!filters.availableF ? ["not fall only"] : []),
+    ...(!filters.availableS ? ["not winter only"] : []),
+    ...(filters.isKernel ? ["kernel"] : []),
+    ...(filters.isCS ? ["CS"] : []),
+    ...(filters.isHSS ? ["HSS"] : []),
+    ...(filters.isSciMath ? ["Sci/Math"] : []),
+    ...(filters.isArtSci ? ["ArtSci"] : []),
+    ...(filters.isEng ? ["Engi"] : []),
+  ];
+
   return (
     <DndContext
       onDragEnd={handleDragEnd}
@@ -444,13 +384,23 @@ const CourseGrid: FC<CourseGridProps> = ({
         </div>
         <div
           className={`grid ${
-            sixthVisible ? "grid-cols-6" : "grid-cols-5"
+            sixthVisible
+              ? "grid-cols-[1.25rem_repeat(6,auto)]"
+              : "grid-cols-[1.25rem_repeat(5,auto)]"
           } gap-2 size-max flex-shrink-0`}
           ref={screenshotRef}
           data-testid="grid"
         >
-          {ROWS.flatMap((term) =>
-            columns.map((column) => {
+          {ROWS.flatMap((term) => [
+            <div
+              key={term}
+              data-row-label
+              title={termName(term)}
+              className="flex rotate-180 items-center justify-center whitespace-nowrap text-xs font-medium text-gray-500 [writing-mode:vertical-rl] dark:text-gray-300"
+            >
+              {ROW_LABELS[term]}
+            </div>,
+            ...columns.map((column) => {
               const slot = `${term}.${column}` as GridPositionBase;
               const courseCode: string = coursesOnGrid[slot];
               const valid = validYearTerms[term];
@@ -469,6 +419,8 @@ const CourseGrid: FC<CourseGridProps> = ({
                       code={courseCode}
                       landed={landed === courseCode}
                       compact={sixthVisible}
+                      problem={problemOf[courseCode]}
+                      onRemove={() => removeSafely(courseCode, slot)}
                       onToggleExtra={() =>
                         setCourses((prev) => toggleExtra(prev, courseCode))
                       }
@@ -482,30 +434,43 @@ const CourseGrid: FC<CourseGridProps> = ({
                   )}
                 </Droppable>
               );
-            })
-          )}
+            }),
+          ])}
         </div>
         </div>
-        <div>
+        <div className="min-w-0 flex-1" id="course-bucket">
           {/* Courses to choose from */}
           <h2 className="lg:block hidden mb-1 text-xl font-medium text-center dark:text-gray-50">
             👈 Drag courses into the grid
           </h2>
-          <h2 className="lg:block hidden text-center mb-1 dark:text-gray-50">
-            🔍 Click a course to view more details
-          </h2>
-          <div className="lg:mt-4 flex xl:gap-8 lg:gap-4 gap-8">
+          <p className="lg:block hidden text-center mb-1 dark:text-gray-50">
+            🔍 Click a course for details and to add it
+          </p>
+          <div className="lg:mt-3 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById("requirements")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className={`${buttonSecondary} flex-1 whitespace-nowrap`}
+              data-testid="requirement-progress"
+            >
+              {result.graduates && !problems.length
+                ? "🎓 Requirements met"
+                : `${result.results.filter((r) => r.met).length}/${result.results.length} requirements ↓`}
+            </button>
             <button
               onClick={handleCapture}
-              // onClick={downloadScreenshot}
-              className={`${buttonSecondary} w-full text-green3 dark:text-green2`}
+              className={`${buttonSecondary} flex-1 text-green3 dark:text-green2`}
             >
               Screenshot
             </button>
             <button
               onClick={clearGrid}
               data-testid="clear-grid"
-              className={`${buttonSecondary} w-full text-comp3 dark:text-comp2`}
+              className={`${buttonSecondary} flex-1 text-comp3 dark:text-comp2`}
             >
               Clear
             </button>
@@ -513,16 +478,50 @@ const CourseGrid: FC<CourseGridProps> = ({
           <h2 className="lg:hidden block my-2 text-lg text-center dark:text-gray-50">
             ☝️ Hold and drag courses into the grid,
             <br />
-            🔍 Click a course to view more details
+            🔍 Tap a course for details and to add it
           </h2>
+          <form
+            className="mt-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setNotice(addOnlyMatch());
+            }}
+          >
+            <TextInput
+              name="searchTerm"
+              value={filters.searchTerm}
+              placeholder="Search by code or name"
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, searchTerm: e.target.value }))
+              }
+              testId="filter-search"
+              searchIcon
+            />
+          </form>
+          <p className="mt-2 text-center text-xs text-gray-500 dark:text-gray-300">
+            {activeFilters.length ? (
+              <>
+                Showing {activeFilters.join(" + ")}{" "}
+                <button
+                  type="button"
+                  onClick={() => setFilters({ ...defaultFilters })}
+                  className={`ml-1 ${textLink}`}
+                >
+                  Show all
+                </button>
+              </>
+            ) : (
+              "🍂 fall only · ❄️ winter only · (k) kernel · colour = stream"
+            )}
+          </p>
           <div
             className="
                         flex flex-wrap gap-2 
-                        lg:max-h-[37.5rem] max-h-[22rem]
+                        lg:max-h-[33rem] max-h-[22rem]
                         lg:w-full w-wps 
                         overflow-y-auto
-                        justify-center
-                        mt-4
+                        justify-center content-start
+                        mt-2 pt-1
                     "
             data-testid="bucket"
           >
@@ -542,6 +541,7 @@ const CourseGrid: FC<CourseGridProps> = ({
                     id={courseCode}
                     code={courseCode}
                     landed={landed === courseCode}
+                    onAdd={() => addCourse(courseCode)}
                     setCustomInfo={setCustomInfo}
                     setPreqString={setPreqString}
                     setCoreqString={setCoreqString}
@@ -588,35 +588,34 @@ const CourseGrid: FC<CourseGridProps> = ({
         </DragOverlay>,
         document.body
       )}
-      {dropError !== DropError.NONE && (() => {
-        let message = "Error";
-
-        switch (dropError) {
-          case DropError.TERM:
-            message = courseToRemove 
-              ? `${courseToRemove} is ${courses[courseToRemove].onlyF ? 
-                "fall" : "winter"} only!`
-              : `Invalid term for this course!`;
-            break;
-          case DropError.PREREQ:
-            message = "Missing co/prerequisites!";
-            break;
-          case DropError.DEPEND:
-            message = `${[...currDeps].join(', ')} depend${currDeps.size == 1 ? 
-              's' : ''} on ${courseToRemove}!`;
-            break;
-        }
-
-        return <Announcement>{message}</Announcement>;
-      })()}
+      {notice && (
+        <Announcement success={notice.success} duration={NOTICE_MS}>
+          {notice.message}
+        </Announcement>
+      )}
       {undo && (
         <Announcement success duration={UNDO_MS} action={{ label: "Undo", onClick: undoClear }}>
           Grid cleared
         </Announcement>
       )}
       {screenshotFailed && <Announcement>Could not take the screenshot</Announcement>}
-      <Filter filters={filters} setFilters={setFilters} quickAdd />
-      <WillYouGraduate result={result} curriculum={curriculum} />
+      <Filter
+        filters={filters}
+        setFilters={setFilters}
+        hideSearch
+        onSubmit={() => setNotice(addOnlyMatch())}
+      />
+      <WillYouGraduate
+        result={result}
+        curriculum={curriculum}
+        problems={problems}
+        onFind={(wanted) => {
+          setFilters({ ...defaultFilters, ...wanted });
+          document
+            .getElementById("course-bucket")
+            ?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        }}
+      />
     </DndContext>
   );
 };

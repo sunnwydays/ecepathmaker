@@ -6,7 +6,8 @@ import { getValidYearTerms } from "./getValidYearTerms";
 
 // Returns a function that puts a course on an empty slot (the earliest valid
 // one, or the first empty slot of `term`) and gives back that slot, or ''
-// when there is none. With `allowSixth`, a term whose five columns are full
+// when there is none. The XX row waives prerequisites, so a course only goes
+// there when asked for by `term`. With `allowSixth`, a term whose five columns are full
 // takes the course in the sixth (overload) column and turns that column on.
 export const useAddToGrid = ({ allowSixth = false } = {}) => {
   const {
@@ -31,7 +32,7 @@ export const useAddToGrid = ({ allowSixth = false } = {}) => {
     const fits = (pos: string, onGrid: string) =>
       !onGrid &&
       validYearTerms[pos.slice(0, 2) as YearTerm] &&
-      (!term || pos.startsWith(term));
+      (term ? pos.startsWith(term) : !pos.startsWith("XX"));
 
     // the first five columns come first; the sixth is only for overloading
     let targetPos = (entries.find(

@@ -4,6 +4,7 @@ import { Curriculum, Rule } from "../types";
 export const commonRules: Rule[] = [
   {
     id: "cs",
+    showProgress: true,
     label: "CS",
     tooltip: "At least 4 complementary study electives (including HSS)",
     section: "basics",
@@ -13,6 +14,7 @@ export const commonRules: Rule[] = [
   },
   {
     id: "hss",
+    showProgress: true,
     label: "HSS",
     tooltip: "At least 2 humanities/social science electives",
     section: "basics",

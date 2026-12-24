@@ -38,7 +38,7 @@ const SixthToggle: FC = () => {
           filled ? "opacity-50 cursor-not-allowed saturate-50" : ""
         }`}
       >
-        <span>6th column</span>
+        <span title="For a term with 6 courses (overloading)">6th column</span>
         <span
           className={`relative inline-block h-6 w-11 rounded-full transition-colors ${
             on ? "bg-green2" : "bg-neutral3 dark:bg-gray-500"

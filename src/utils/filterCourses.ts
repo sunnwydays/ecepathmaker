@@ -30,6 +30,7 @@ export const filterCourses = (filters: FilterState, courseCode: string, course: 
     if (filters.isSciMath && !hasFlag(curriculum, "isSciMath", courseCode, course)) return false;
     if (filters.isArtSci && !course.isArtSci) return false;
     if (filters.isEng && course.isArtSci) return false;
+    if (filters.isKernel && !getMembership(curriculum, courseCode, course).kernel) return false;
 
     return true;
 };

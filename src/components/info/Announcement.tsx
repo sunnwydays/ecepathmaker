@@ -37,7 +37,7 @@ const Announcement: FC<AnnouncementProps> = ({
             "
         >
             <div className={`
-                w-64
+                min-w-64 w-max max-w-[min(28rem,90vw)]
                 px-4 py-2
                 text-white
                 ${success ? 'bg-green2' : 'bg-comp2'}

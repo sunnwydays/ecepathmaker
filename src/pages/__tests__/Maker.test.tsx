@@ -403,12 +403,12 @@ describe('Maker', () => {
 
         // The first press only asks "Sure?"
         fireEvent.click(screen.getByText('Delete Course'));
-        expect(screen.getByText(/Digital Electronics/)).toBeInTheDocument();
+        expect(screen.getByText(/^Digital Electronics/)).toBeInTheDocument();
 
         fireEvent.click(screen.getByText('Sure?'));
 
         expect(screen.queryByText(/ECE334/)).not.toBeInTheDocument();
-        expect(screen.queryByText(/Digital Electronics/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/^Digital Electronics/)).not.toBeInTheDocument();
         expect(screen.getByText('Course deleted!')).toBeInTheDocument();
     });
 });

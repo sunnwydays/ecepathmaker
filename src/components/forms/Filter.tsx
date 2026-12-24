@@ -1,20 +1,18 @@
-import { FC, useEffect, useRef, useState } from "react";
+import { FC } from "react";
 import { FilterState } from "../../types/types";
 import TextInput from "./TextInput";
-import { useCurriculum, useLayoutContext } from "../layout/Layout";
-import { filterCourses } from "../../utils/utilImports";
-import { useAddToGrid } from "../../utils/useAddToGrid";
-import { UniqueIdentifier } from "@dnd-kit/core";
-import Announcement from "../info/Announcement";
+import { useCurriculum } from "../layout/Layout";
 import { defaultFilters } from "../../utils/defaultFilters";
+import { groupText } from "../../utils/planner/buildPrompt";
 import { eyebrow, panelEdge } from "../../styles/ui";
 
 const Filter: FC<{
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
-  // Enter adds the single matching course to the grid; only wanted on the Maker
-  quickAdd?: boolean;
-}> = ({ filters, setFilters, quickAdd = false }) => {
+  // The Maker has its own search box next to the courses
+  hideSearch?: boolean;
+  onSubmit?: () => void;
+}> = ({ filters, setFilters, hideSearch = false, onSubmit }) => {
   const curriculum = useCurriculum();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,69 +34,9 @@ const Filter: FC<{
     });
   };
   
-  const [isSubmitSuccess, setIsSubmitSuccess] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState('');
-  const timeoutRef = useRef<NodeJS.Timeout>();
-
-  useEffect(() => {
-    if (submitMessage) {
-      timeoutRef.current = setTimeout(() => {
-        setSubmitMessage('');
-      }, 2000);
-    }
-
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, [submitMessage]);
-
-  const { courses, coursesUsed } = useLayoutContext();
-
-  const putCourseOnAvailable = useAddToGrid();
-
-  // If only 1 course in search result, then add that to the earliest empty slot
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickAdd) return;
-
-    let code: UniqueIdentifier = '';
-    let found = false;
-
-    for (const [potentialCode, potentialPos] of Object.entries(coursesUsed)) {
-      if (filterCourses(filters, potentialCode, courses[potentialCode], curriculum)) {
-        // Check position before found in case another course matching filter is already on grid
-        if (potentialPos) continue;
-
-        if (found) {
-          setIsSubmitSuccess(true);
-          setSubmitMessage(`Filter for one course and press enter to add it to the earliest available slot!`);
-          return;
-        }
-
-        code = potentialCode;
-        found = true;
-      }
-    }
-
-    if (!found) {
-      setIsSubmitSuccess(false);
-      setSubmitMessage(`No unused courses match: ${filters.searchTerm}!`);
-      return;
-    }
-
-    const pos = putCourseOnAvailable(code);
-
-    if (!pos) {
-      setIsSubmitSuccess(false);
-      setSubmitMessage(`No valid slots for ${code}!`);
-      return;
-    }
-
-    setIsSubmitSuccess(true);
-    setSubmitMessage(`Added ${code} to ${pos}!`);
-    setFilters(prev => ({ ...prev, searchTerm: "" }));
+    onSubmit?.();
   };
 
   const resetFilters = () => setFilters({ ...defaultFilters });
@@ -126,22 +64,28 @@ const Filter: FC<{
         >
           Reset Filters
         </button>
-        <div className="space-y-2">
-          <TextInput
-            name="searchTerm"
-            value={filters.searchTerm}
-            placeholder="Search by code or name"
-            onChange={handleInputChange}
-            testId="filter-search"
-            searchIcon
-          />
-        </div>
+        {!hideSearch && (
+          <div className="space-y-2">
+            <TextInput
+              name="searchTerm"
+              value={filters.searchTerm}
+              placeholder="Search by code or name"
+              onChange={handleInputChange}
+              testId="filter-search"
+              searchIcon
+            />
+          </div>
+        )}
 
         <div className="space-y-2">
           <h3 className={eyebrow}>Streams</h3>
           <div className="flex gap-4 justify-center">
             {curriculum.groups.map((group) => (
-              <label key={group.id} className="flex items-center gap-2">
+              <label
+                key={group.id}
+                title={groupText(curriculum, group.id)}
+                className="flex items-center gap-2"
+              >
                 <input
                   name="streams"
                   type="checkbox"
@@ -150,7 +94,14 @@ const Filter: FC<{
                   checked={filters.streams?.includes(group.id)}
                   data-testid={`filter-stream-${group.id}`}
                 />
-                <span>{group.label}</span>
+                <span className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden
+                    className="size-2.5 rounded-full"
+                    style={{ backgroundColor: group.color }}
+                  />
+                  {group.label}
+                </span>
               </label>
             ))}
           </div>
@@ -168,7 +119,7 @@ const Filter: FC<{
                 checked={filters.availableF}
                 data-testid="filter-fall"
               />
-              <span>F</span>
+              <span>Fall</span>
             </label>
             <label className="flex items-center gap-2">
               <input
@@ -178,7 +129,7 @@ const Filter: FC<{
                 onChange={handleInputChange}
                 checked={filters.availableS}
               />
-              <span>S</span>
+              <span>Winter</span>
             </label>
           </div>
         </div>
@@ -186,7 +137,20 @@ const Filter: FC<{
         <div className="space-y-2">
           <h3 className={eyebrow}>Course Type</h3>
           <div className="flex gap-4 justify-center">
-            <label className="flex items-center gap-2">
+            <label
+              className="flex items-center gap-2"
+              title="The core course of a stream, used for breadth"
+            >
+              <input
+                name="isKernel"
+                type="checkbox"
+                onChange={handleInputChange}
+                checked={Boolean(filters.isKernel)}
+                data-testid="filter-kernel"
+              />
+              <span>Kernel</span>
+            </label>
+            <label className="flex items-center gap-2" title="Complementary studies">
               <input
                 name="isCS"
                 type="checkbox"
@@ -196,7 +160,10 @@ const Filter: FC<{
               />
               <span>CS</span>
             </label>
-            <label className="flex items-center gap-2">
+            <label
+              className="flex items-center gap-2"
+              title="Humanities and social sciences (also counts as CS)"
+            >
               <input
                 name="isHSS"
                 type="checkbox"
@@ -241,9 +208,6 @@ const Filter: FC<{
           </div>
         </div>
       </form>
-      {submitMessage && (
-        <Announcement success={isSubmitSuccess}>{submitMessage}</Announcement>
-      )}
     </div>
   );
 };
