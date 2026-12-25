@@ -34,6 +34,7 @@ import { hasFifthYear, sixthFilled, studyTerms, withFifthYear } from "../../util
 import WillYouGraduate from "../info/WillYouGraduate";
 import { getValidYearTerms } from "../../utils/getValidYearTerms";
 import { getYearTerm } from "../../utils/getYearTerm";
+import { readYears, toSession } from "../../utils/magellan";
 import Announcement from "../info/Announcement";
 import NoCourses from "../info/NoCourses";
 import { defaultFilters } from "../../utils/defaultFilters";
@@ -47,15 +48,7 @@ import { evaluate, getMembership, hasFlag } from "../../requirements/evaluate";
 import { useCurriculum, useLayoutContext } from "../layout/Layout";
 import { clearExtra, toggleExtra } from "../../utils/extraCourses";
 
-const ROW_LABELS: Record<YearTerm, string> = {
-  XX: "XX · Before 3rd yr",
-  "3F": "3F · 3rd yr fall",
-  "3S": "3S · 3rd yr winter",
-  "4F": "4F · 4th yr fall",
-  "4S": "4S · 4th yr winter",
-  "5F": "5F · 5th yr fall",
-  "5S": "5S · 5th yr winter",
-};
+const XX_LABEL = "XX · Before 3rd yr";
 const NOTICE_MS = 4000;
 const FIVE_COLUMNS = [1, 2, 3, 4, 5];
 const SIX_COLUMNS = [1, 2, 3, 4, 5, 6];
@@ -80,6 +73,8 @@ const CourseGrid: FC<CourseGridProps> = ({
   const rows: YearTerm[] = ["XX", ...studyTerms(coursesOnGrid)];
   const sixthVisible = showSixth || sixthFilled(coursesOnGrid);
   const columns = sixthVisible ? SIX_COLUMNS : FIVE_COLUMNS;
+  // Read on every render, so a change in the Magellan view shows here
+  const years = readYears(hasFifthYear(coursesOnGrid));
 
   const [filters, setFilters] = useState<FilterState>({ ...defaultFilters });
 
@@ -388,7 +383,7 @@ const CourseGrid: FC<CourseGridProps> = ({
               title={termName(term)}
               className="flex rotate-180 items-center justify-center whitespace-nowrap text-xs font-medium text-gray-500 [writing-mode:vertical-rl] dark:text-gray-300"
             >
-              {ROW_LABELS[term]}
+              {term === "XX" ? XX_LABEL : `${term} · ${toSession(term, years)}`}
             </div>,
             ...columns.map((column) => {
               const slot = `${term}.${column}` as GridPositionBase;

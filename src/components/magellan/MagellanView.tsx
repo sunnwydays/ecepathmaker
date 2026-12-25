@@ -22,10 +22,12 @@ import {
   AreaCourse,
   BOXES,
   buildMagellanForm,
-  defaultYears,
+  EXTENDED_YEARS_KEY,
+  MAX_GAP,
+  readYears,
+  YEARS_KEY,
   plannedInArea,
   sessionLabel,
-  StudyYears,
   toSession,
   TypedCourse,
 } from "../../utils/magellan";
@@ -37,9 +39,6 @@ import { useCurriculum, useFluidPage, useLayoutContext } from "../layout/Layout"
 import { hasFifthYear, SLOTS, studyTerms } from "../../utils/emptyGrid";
 
 const MAGELLAN_URL = "https://magellan.ece.toronto.edu";
-const YEARS_KEY = "magellanYears";
-const EXTENDED_YEARS_KEY = "magellanYearsExtended";
-const MAX_GAP = 3;
 
 const SHOW_KEY = "magellanShow";
 const SHOW = [
@@ -63,26 +62,6 @@ const EnteredContext = createContext<{
   entered: Entered;
   toggle: (code: string, session: string) => void;
 }>({ entered: {}, toggle: () => {} });
-
-const validGap = (start: number, next: number) =>
-  Number.isInteger(next) && next > start && next <= start + MAX_GAP;
-
-const readYears = (extended: boolean): StudyYears => {
-  // Keep the usual PEY gap separate from a plan that includes courses on PEY.
-  const key = extended ? EXTENDED_YEARS_KEY : YEARS_KEY;
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (Number.isInteger(saved?.third) && validGap(saved.third, saved.fourth) &&
-        (!extended || validGap(saved.fourth, saved.fifth))) {
-      return saved;
-    }
-  } catch {
-    // unreadable: use the default
-  }
-  if (!extended) return defaultYears();
-  const { third } = readYears(false);
-  return { third, fourth: third + 1, fifth: third + 2 };
-};
 
 const YearStart: FC<{
   label: string;
