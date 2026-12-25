@@ -68,7 +68,7 @@ const gettingStarted: FAQ = [
 const usingTheMaker: FAQ = [
     {
         question: "How do I use this?",
-        answer: "On the Maker page, drag courses onto the grid, which contains slots for your third and fourth years. You can also click a course and press 'Add to grid' (it goes to the earliest term that works). The requirements below the grid update as you go, and Find next to an unmet one shows the courses that can fill it. All the courses from Magellan are available as well as custom courses. Save your progress by: logging in / using one of the 4 layout slots / copying the layout string."
+        answer: "On the Maker page, drag courses onto the grid, which starts with slots for your third and fourth years. Turn on Year 5 for two more terms. You can also click a course and press 'Add to grid' (it goes to the earliest term that works). The requirements below the grid update as you go, and Find next to an unmet one shows the courses that can fill it. All the courses from Magellan are available as well as custom courses. Save your progress by: logging in / using one of the 4 layout slots / copying the layout string."
     },
     {
         question: "How do I get my plan into Magellan?",
@@ -77,6 +77,10 @@ const usingTheMaker: FAQ = [
     {
         question: "What do 3F, 3S, 4F, 4S, stream and kernel mean?",
         answer: "3F is third year fall, 3S third year winter, and 4F and 4S are the same for fourth year. A stream is what Magellan calls an area, such as Software. A kernel is a core course of a stream, marked (k): you need four from different streams for breadth if you were admitted before Fall 2026."
+    },
+    {
+        question: "Can I plan a fifth year or take courses during PEY?",
+        answer: "Turn on Year 5 above the grid or in the AI Planner. Spread the same 20 courses over six terms, including 5F (fall) and 5S (winter). If you take courses during PEY after third year, put them in 4F or 4S and choose no gap in the Magellan view. For a PEY year without courses, leave Year 5 off and set the gap in Magellan. Check your course load and capstone timing with your advisor."
     },
     {
         question: "What are the XX slots for?",

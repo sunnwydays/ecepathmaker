@@ -7,7 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useLayoutContext } from "./layout/Layout";
 import { getCurriculum } from "../requirements/curricula";
 import { applyCourseUpdates, refreshDependencies } from "../utils/applyCourseUpdates";
-import { emptyGrid } from "../utils/emptyGrid";
+import { restoreGrid } from "../utils/emptyGrid";
 import { loadCourses, loadCoursesOnGrid, loadCoursesVersion, loadCurriculum, loadShowSixth, loadCoursesUsed, loadDependencies, loadLayouts, loadTheme } from "../firebase/firestore";
 
 const SignIn: FC = () => {
@@ -79,7 +79,7 @@ const SignIn: FC = () => {
           remoteDependencies ?? new Map()
         );
       }
-      if (Object.keys(remoteCoursesOnGrid ?? {}).length) setCoursesOnGrid({ ...emptyGrid, ...remoteCoursesOnGrid });
+      if (Object.keys(remoteCoursesOnGrid ?? {}).length) setCoursesOnGrid(restoreGrid(remoteCoursesOnGrid));
       if (dependencies?.size) setDependencies(dependencies);
       if (remoteCurriculum) setCurriculumId(getCurriculum(remoteCurriculum).id);
       if (remoteShowSixth) setShowSixth(true);

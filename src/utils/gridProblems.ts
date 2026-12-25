@@ -17,6 +17,8 @@ const TERM_NAMES: Record<string, string> = {
   "3S": "3rd year winter",
   "4F": "4th year fall",
   "4S": "4th year winter",
+  "5F": "5th year fall",
+  "5S": "5th year winter",
 };
 
 /** "3rd year fall" for "3F" */

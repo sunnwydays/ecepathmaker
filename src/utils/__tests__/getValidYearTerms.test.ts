@@ -50,3 +50,18 @@ describe("getValidYearTerms with first- and second-year courses", () => {
     expect(valid).toMatchObject({ "3F": false, "3S": false, "4F": true, "4S": false });
   });
 });
+
+describe("Year 5 timing", () => {
+  it("allows same-term corequisites but requires earlier prerequisites", () => {
+    const placed = place({ ECE302: "4S.2", ECE344: "5F.3", ECE361: "5S.1" });
+    expect(getValidYearTerms({
+      ...placed, course: { name: "x", preq: ["ECE302"], coreq: ["ECE344"], onlyF: true },
+    })).toMatchObject({ "4S": false, "5F": true, "5S": false });
+    expect(getValidYearTerms({
+      ...placed, course: { name: "x", preq: [["ECE344", "ECE361"]], onlyS: true },
+    })).toMatchObject({ "4S": false, "5F": false, "5S": true });
+    expect(getValidYearTerms({
+      ...placed, course: { name: "x", preq: ["ECE361"] },
+    })).toMatchObject({ "5F": false, "5S": false, XX: true });
+  });
+});

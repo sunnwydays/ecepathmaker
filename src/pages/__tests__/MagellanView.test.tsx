@@ -55,6 +55,23 @@ describe('Magellan view', () => {
         expect(sessionKey()).toContain('20299');
     });
 
+    it('uses consecutive years for courses on PEY and remembers a later gap independently', () => {
+        localStorage.setItem('magellanYears', JSON.stringify({ third: 2026, fourth: 2028 }));
+        localStorage.setItem('coursesOnGrid', JSON.stringify({
+            ...emptyGrid, '5F.1': 'ECE496', '5S.1': 'ECE497', '5S.2': 'ECE472',
+        }));
+        renderMaker('/?view=magellan');
+        expect(sessionKey()).toContain('4F20279');
+        expect(section(/^Capstone/)).toHaveTextContent('20289');
+        expect(section(/^Engineering Economics/)).toHaveTextContent('20291');
+        fireEvent.change(screen.getByTestId('fifth-year'), { target: { value: '2029' } });
+        fireEvent.change(screen.getByTestId('fourth-year'), { target: { value: '2028' } });
+        cleanup();
+        renderMaker('/?view=magellan');
+        expect(sessionKey()).toContain('5F20309');
+        expect(sessionKey()).toContain('5S20311');
+    });
+
     it('can show only the planned courses, and remembers it', () => {
         renderMaker('/?view=magellan');
         fireEvent.click(screen.getByText('Only mine'));

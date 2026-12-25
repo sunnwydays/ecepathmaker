@@ -12,7 +12,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { Footer, Navbar } from "../../utils/componentImports";
 import { CourseList, CoursesOnGrid, CoursesUsed, LayoutContextType, savedLayout } from "../../types/types";
 import { UniqueIdentifier } from "@dnd-kit/core";
-import { emptyGrid } from "../../utils/emptyGrid";
+import { emptyGrid, restoreGrid } from "../../utils/emptyGrid";
 import mockCourses from "../../data/mockCourses";
 import { COURSE_DATA_VERSION } from "../../data/courseUpdates";
 import { applyCourseUpdates, refreshDependencies } from "../../utils/applyCourseUpdates";
@@ -140,9 +140,7 @@ const Layout: FC<LayoutProps> = ({ children }) => {
   // coursesOnGrid
   const initialCoursesOnGrid = useMemo<CoursesOnGrid>(() => {
     const savedCoursesOnGrid = localStorage.getItem("coursesOnGrid");
-    // Grids saved before the sixth column have no .6 keys
-    if (savedCoursesOnGrid) return { ...emptyGrid, ...JSON.parse(savedCoursesOnGrid) };
-    return emptyGrid;
+    return savedCoursesOnGrid ? restoreGrid(JSON.parse(savedCoursesOnGrid)) : emptyGrid;
   }, []);
   const [coursesOnGrid, setCoursesOnGrid] =
     useState<CoursesOnGrid>(initialCoursesOnGrid);

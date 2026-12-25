@@ -1,14 +1,16 @@
-export const PLAN_TERMS = ["XX", "3F", "3S", "4F", "4S"] as const;
+import { ALL_TERMS } from "../emptyGrid";
+
+export const PLAN_TERMS = ["XX", ...ALL_TERMS] as const;
 export type PlanTerm = (typeof PLAN_TERMS)[number];
 export type PlanTerms = Partial<Record<PlanTerm, string[]>>;
 
 // Markdown noise that may come before a term label: spaces, - * > ` | and **
 const LEADING_NOISE = /^[\s*>`|-]+/;
-const TERM_LINE = /^(XX|3F|3S|4F|4S)\s*[*`|]*\s*[:-]/i;
+const TERM_LINE = /^(XX|[345][FS])\s*[*`|]*\s*[:-]/i;
 // Copying a whole reply can glue a code block's language label ("text",
 // "Plaintext") and the line before it onto its first line:
 // "...20 credits).Plaintext3F: ECE302". Only the part after the label counts.
-const GLUED_LINE = /text(XX|3F|3S|4F|4S)\s*:/gi;
+const GLUED_LINE = /text(XX|[345][FS])\s*:/gi;
 
 const findTerm = (line: string) => {
   const glued = [...line.matchAll(GLUED_LINE)].pop();

@@ -22,3 +22,13 @@ export const examplePlans: Record<string, PlanTerms> = {
     "4S": ["ECE497", "ECE419", "ECE421", "ECE568", "JRE410"],
   },
 };
+
+// Leave one elective each term during a lighter fourth year. Each example
+// ends 4F and 4S with an elective, after the capstone and technical courses.
+export const fiveYearExample = (plan: PlanTerms): PlanTerms => ({
+  ...plan,
+  "4F": plan["4F"]?.slice(-1),
+  "4S": plan["4S"]?.slice(-1),
+  "5F": plan["4F"]?.slice(0, -1),
+  "5S": plan["4S"]?.slice(0, -1),
+});

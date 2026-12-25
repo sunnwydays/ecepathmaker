@@ -23,7 +23,6 @@ import {
   BOXES,
   buildMagellanForm,
   defaultYears,
-  GRID_TERMS,
   plannedInArea,
   sessionLabel,
   StudyYears,
@@ -35,10 +34,11 @@ import CurriculumPicker from "../forms/CurriculumPicker";
 import ViewToggle from "../forms/ViewToggle";
 import Announcement from "../info/Announcement";
 import { useCurriculum, useFluidPage, useLayoutContext } from "../layout/Layout";
-import { GridPositionBase } from "../../types/types";
+import { hasFifthYear, SLOTS, studyTerms } from "../../utils/emptyGrid";
 
 const MAGELLAN_URL = "https://magellan.ece.toronto.edu";
 const YEARS_KEY = "magellanYears";
+const EXTENDED_YEARS_KEY = "magellanYearsExtended";
 const MAX_GAP = 3;
 
 const SHOW_KEY = "magellanShow";
@@ -64,22 +64,51 @@ const EnteredContext = createContext<{
   toggle: (code: string, session: string) => void;
 }>({ entered: {}, toggle: () => {} });
 
-const readYears = (): StudyYears => {
+const validGap = (start: number, next: number) =>
+  Number.isInteger(next) && next > start && next <= start + MAX_GAP;
+
+const readYears = (extended: boolean): StudyYears => {
+  // Keep the usual PEY gap separate from a plan that includes courses on PEY.
+  const key = extended ? EXTENDED_YEARS_KEY : YEARS_KEY;
   try {
-    const saved = JSON.parse(localStorage.getItem(YEARS_KEY) ?? "null");
-    if (
-      Number.isInteger(saved?.third) &&
-      Number.isInteger(saved?.fourth) &&
-      saved.fourth > saved.third &&
-      saved.fourth <= saved.third + MAX_GAP
-    ) {
-      return { third: saved.third, fourth: saved.fourth };
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (Number.isInteger(saved?.third) && validGap(saved.third, saved.fourth) &&
+        (!extended || validGap(saved.fourth, saved.fifth))) {
+      return saved;
     }
   } catch {
     // unreadable: use the default
   }
-  return defaultYears();
+  if (!extended) return defaultYears();
+  const { third } = readYears(false);
+  return { third, fourth: third + 1, fifth: third + 2 };
 };
+
+const YearStart: FC<{
+  label: string;
+  testId: string;
+  previous: number;
+  value: number;
+  onChange: (year: number) => void;
+}> = ({ label, testId, previous, value, onChange }) => (
+  <label className="mb-4 flex items-center gap-2">
+    <span className="font-medium">{label}</span>
+    <select
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      data-testid={testId}
+      className={`${input} py-1.5`}
+    >
+      {Array.from({ length: MAX_GAP }, (_, i) => previous + 1 + i).map((year) => (
+        <option key={year} value={year}>
+          Fall {year}
+          {year === previous + 1 ? " (no gap)" : ""}
+          {year === previous + 2 ? " (PEY in between)" : ""}
+        </option>
+      ))}
+    </select>
+  </label>
+);
 
 // H1 is a half course at St. George, which is what nearly every course is
 const magellanCode = (code: string) =>
@@ -290,10 +319,17 @@ const MagellanView: FC = () => {
   const { courses, coursesUsed, coursesOnGrid } = useLayoutContext();
   const curriculum = useCurriculum();
 
-  const [years, setYears] = useState<StudyYears>(readYears);
+  const extended = hasFifthYear(coursesOnGrid);
+  const [years, setYears] = useState(() => readYears(extended));
   useEffect(() => {
-    localStorage.setItem(YEARS_KEY, JSON.stringify(years));
-  }, [years]);
+    localStorage.setItem(extended ? EXTENDED_YEARS_KEY : YEARS_KEY, JSON.stringify(years));
+  }, [extended, years]);
+
+  // Keep the gaps between study years when moving an earlier start.
+  const moveYears = (third: number, fourth: number) => {
+    const fifth = fourth + (years.fifth ?? years.fourth + 1) - years.fourth;
+    setYears(extended ? { third, fourth, fifth } : { third, fourth });
+  };
 
   const [show, setShow] = useState<Show>(() =>
     localStorage.getItem(SHOW_KEY) === "mine" ? "mine" : "all"
@@ -335,8 +371,8 @@ const MagellanView: FC = () => {
   const warnings = useMemo(() => {
     const { results } = evaluate(curriculum, { courses, coursesUsed, coursesOnGrid });
     const unmet = results.filter((r) => !r.met).map((r) => r.label);
-    const overloaded = GRID_TERMS.filter(
-      (term) => [1, 2, 3, 4, 5, 6].filter((n) => coursesOnGrid[`${term}.${n}` as GridPositionBase]).length > 5
+    const overloaded = studyTerms(coursesOnGrid).filter(
+      (term) => SLOTS.every((n) => coursesOnGrid[`${term}.${n}`])
     );
     return [
       ...findGridProblems({ courses, coursesUsed, coursesOnGrid }).map((p) => p.message),
@@ -430,8 +466,7 @@ const MagellanView: FC = () => {
             value={years.third}
             onChange={(e) => {
               const third = Number(e.target.value);
-              // Keep the gap (PEY or not) when the start moves
-              setYears((prev) => ({ third, fourth: third + prev.fourth - prev.third }));
+              moveYears(third, third + years.fourth - years.third);
             }}
             data-testid="third-year"
             className={`${input} py-1.5`}
@@ -443,30 +478,32 @@ const MagellanView: FC = () => {
             ))}
           </select>
         </label>
-        <label className="mb-4 flex items-center gap-2">
-          <span className="font-medium">4th year starts</span>
-          <select
-            value={years.fourth}
-            onChange={(e) => {
-              const fourth = Number(e.target.value);
-              setYears((prev) => ({ ...prev, fourth }));
-            }}
-            data-testid="fourth-year"
-            className={`${input} py-1.5`}
-          >
-            {Array.from({ length: MAX_GAP }, (_, i) => years.third + 1 + i).map((year) => (
-              <option key={year} value={year}>
-                Fall {year}
-                {year === years.third + 1 ? " (no gap)" : ""}
-                {year === years.third + 2 ? " (PEY in between)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <YearStart
+          label="4th year starts"
+          testId="fourth-year"
+          previous={years.third}
+          value={years.fourth}
+          onChange={(fourth) => moveYears(years.third, fourth)}
+        />
+        {extended && (
+          <YearStart
+            label="5th year starts"
+            testId="fifth-year"
+            previous={years.fourth}
+            value={years.fifth ?? years.fourth + 1}
+            onChange={(fifth) => setYears({ ...years, fifth })}
+          />
+        )}
       </div>
+      {extended && (
+        <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
+          Taking courses during PEY? Use “no gap” for that year. Check with your
+          advisor if Magellan doesn’t list a session you need.
+        </p>
+      )}
 
       <dl className="flex flex-wrap gap-x-6 gap-y-2" data-testid="session-key">
-        {GRID_TERMS.map((term) => {
+        {studyTerms(coursesOnGrid).map((term) => {
           const session = toSession(term, years);
           return (
             <div key={term} className="flex items-center gap-2">

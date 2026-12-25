@@ -1,18 +1,17 @@
 import { MagellanArea, magellanAreas, magellanCapstones } from "../data/magellanForm";
-import { CourseList, CoursesOnGrid, GridPositionBase } from "../types/types";
+import { CourseList, CoursesOnGrid, StudyTerm } from "../types/types";
+import { SLOTS, studyTerms } from "./emptyGrid";
 
-/** The calendar years in which third and fourth year start (in September). */
+/** The September start of each study year, allowing gaps for work terms. */
 export interface StudyYears {
   third: number;
   fourth: number;
+  fifth?: number;
 }
 
-export const GRID_TERMS = ["3F", "3S", "4F", "4S"] as const;
-export type GridTerm = (typeof GRID_TERMS)[number];
-
 /** A term as Magellan's dropdowns write it: the year, then 9 (fall) or 1 (winter). */
-export const toSession = (term: GridTerm, { third, fourth }: StudyYears): string => {
-  const start = term[0] === "3" ? third : fourth;
+export const toSession = (term: StudyTerm, { third, fourth, fifth }: StudyYears): string => {
+  const start = term[0] === "3" ? third : term[0] === "4" ? fourth : fifth ?? fourth + 1;
   return term[1] === "F" ? `${start}9` : `${start + 1}1`;
 };
 
@@ -110,10 +109,10 @@ export const buildMagellanForm = (
   };
   const typed: TypedCourse[] = [];
 
-  for (const term of GRID_TERMS) {
+  for (const term of studyTerms(coursesOnGrid)) {
     const session = toSession(term, years);
-    for (let slot = 1; slot <= 6; slot++) {
-      const code = coursesOnGrid[`${term}.${slot}` as GridPositionBase];
+    for (const slot of SLOTS) {
+      const code = coursesOnGrid[`${term}.${slot}`];
       if (!code || !courses[code]) continue;
 
       if (tableCodes.has(code)) {

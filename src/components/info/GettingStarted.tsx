@@ -2,8 +2,8 @@ import { FC } from "react";
 import { X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { buttonPrimary, iconButton, panelEdge, textLink } from "../../styles/ui";
-import { examplePlans } from "../../data/examplePlans";
-import { emptyGrid } from "../../utils/emptyGrid";
+import { hasFifthYear } from "../../utils/emptyGrid";
+import { examplePlans, fiveYearExample } from "../../data/examplePlans";
 import { applyPlan } from "../../utils/planner/applyPlan";
 import { useCurriculum, useLayoutContext } from "../layout/Layout";
 
@@ -36,7 +36,8 @@ const GettingStarted: FC<{ onDismiss: () => void }> = ({ onDismiss }) => {
   const example = examplePlans[curriculum.id];
 
   const loadExample = () => {
-    const applied = applyPlan({ plan: example, courses, coursesOnGrid: emptyGrid });
+    const plan = hasFifthYear(coursesOnGrid) ? fiveYearExample(example) : example;
+    const applied = applyPlan({ plan, courses, coursesOnGrid });
     setCoursesOnGrid(applied.coursesOnGrid);
     setCoursesUsed(applied.coursesUsed);
     setDependencies(applied.dependencies);

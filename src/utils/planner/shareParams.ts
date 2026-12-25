@@ -3,6 +3,7 @@ import { PlannerAnswers, Workload } from "./buildPrompt";
 
 export interface SharedAnswers {
   curriculum: string | null;
+  fifthYear: boolean;
   interests: string[];
   interestNotes: string;
   designation: PlannerAnswers["designation"];
@@ -13,7 +14,7 @@ export interface SharedAnswers {
 }
 
 const DESIGNATIONS: PlannerAnswers["designation"][] = ["CE", "EE", "none"];
-const WORKLOADS: Workload[] = ["even", "front", "lightThird"];
+const WORKLOADS: Workload[] = ["even", "front", "lightThird", "lightFourth"];
 const MAX_TEXT = 200;
 
 /** Reads the short answers from a link; anything unknown falls back to the default. */
@@ -25,6 +26,7 @@ export const readShared = (params: URLSearchParams): SharedAnswers => {
   const w = params.get("w") as Workload;
   return {
     curriculum,
+    fifthYear: params.get("y") === "5",
     interests: (params.get("i") ?? "").split(",").filter(Boolean),
     interestNotes: text("n"),
     designation: DESIGNATIONS.includes(d) ? d : "none",
@@ -38,6 +40,7 @@ export const readShared = (params: URLSearchParams): SharedAnswers => {
 /** Writes only the answers that differ from the defaults. */
 export const writeShared = (a: Omit<SharedAnswers, "curriculum"> & { curriculum: string }) => {
   const params = new URLSearchParams();
+  if (a.fifthYear) params.set("y", "5");
   if (a.curriculum !== DEFAULT_CURRICULUM_ID) params.set("c", a.curriculum);
   if (a.interests.length) params.set("i", a.interests.join(","));
   if (a.interestNotes) params.set("n", a.interestNotes);

@@ -115,19 +115,14 @@ export interface StreamRequirements {
     ceOrEE: string | null;
 };
 
-export type YearTerm = 
-    | '3F' | '3S' | '4F' | '4S' | 'XX';
-
-export type GridPositionBase = 
-| '3F.1' | '3F.2' | '3F.3' | '3F.4' | '3F.5' | '3F.6'
-| '3S.1' | '3S.2' | '3S.3' | '3S.4' | '3S.5' | '3S.6'
-| '4F.1' | '4F.2' | '4F.3' | '4F.4' | '4F.5' | '4F.6'
-| '4S.1' | '4S.2' | '4S.3' | '4S.4' | '4S.5' | '4S.6'
-| 'XX.1' | 'XX.2' | 'XX.3' | 'XX.4' | 'XX.5' | 'XX.6';
-
+export type StudyTerm = `${3 | 4 | 5}${'F' | 'S'}`;
+export type YearTerm = StudyTerm | 'XX';
+export type GridPositionBase = `${YearTerm}.${1 | 2 | 3 | 4 | 5 | 6}`;
 export type GridPosition = GridPositionBase | '';
 
-export type CoursesOnGrid = Record<GridPositionBase, string>;
+type FifthYearSlot = Extract<GridPositionBase, `5${string}`>;
+export type CoursesOnGrid = Record<Exclude<GridPositionBase, FifthYearSlot>, string>
+    & Partial<Record<FifthYearSlot, string>>;
 export type CoursesUsed = Record<string, GridPosition>;
 export type ValidYearTerms = Record<YearTerm, boolean>
 export type addDependenciesProps = {

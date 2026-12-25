@@ -53,6 +53,47 @@ describe('getting started guide', () => {
     });
 });
 
+describe('Year 5', () => {
+    it('saves the extra rows and keeps them visible while they contain courses', () => {
+        renderMaker();
+        const toggle = () => screen.getByTestId('toggle-year-five');
+        expect(within(grid()).queryByText('5F.1')).not.toBeInTheDocument();
+        fireEvent.click(toggle());
+        cleanup();
+        renderMaker();
+        expect(within(grid()).getByText('5S.5')).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('load-example'));
+        expect(screen.getByText(/You graduate/)).toBeInTheDocument();
+        expect(JSON.parse(localStorage.getItem('coursesOnGrid')!)['5F.1']).toBe('ECE496');
+        fireEvent.click(toggle());
+        expect(screen.getByText('Move the courses out of Year 5 first')).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('clear-grid'));
+        expect(within(grid()).getByText('5F.1')).toBeInTheDocument();
+        fireEvent.click(toggle());
+        expect(within(grid()).queryByText('5F.1')).not.toBeInTheDocument();
+    });
+
+    it('only quick-adds past 4S when enabled and protects a filled sixth slot in 5S', () => {
+        renderMaker();
+        loadString('@@@@@@ECE302Probability%%');
+        const add = () => {
+            search('ECE421');
+            fireEvent.submit(screen.getByTestId('filter-search').closest('form')!);
+        };
+        add();
+        expect(within(grid()).queryByText('ECE421')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('toggle-year-five'));
+        add();
+        expect(screen.getByText('Added ECE421 to 5F!')).toBeInTheDocument();
+        loadString('@@@@@@@@@@@@$$$$$$$$$$AAA111One%%');
+        expect(screen.getByTestId('toggle-sixth')).toHaveAttribute('aria-disabled', 'true');
+        expect(within(grid()).getByText('AAA111')).toBeInTheDocument();
+        loadString('@@@@@@@@AAA111One%%');
+        expect(screen.getByTestId('toggle-year-five')).toHaveAttribute('aria-checked', 'false');
+        expect(JSON.parse(localStorage.getItem('coursesUsed')!).AAA111).toBe('XX.1');
+    });
+});
+
 describe('adding and removing without dragging', () => {
     it('adds a course from its card and takes it off again', () => {
         renderMaker();

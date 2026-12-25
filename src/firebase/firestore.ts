@@ -111,7 +111,10 @@ export async function loadCoursesUsed(uid: string) {
 }
 
 export async function saveCoursesOnGrid(uid: string, grid: CoursesOnGrid) {
-  return saveUserData(uid, "coursesOnGrid", grid);
+  // Replace the whole grid so removing Year 5 also removes its saved slots.
+  return setDoc(doc(db, "users", uid), { coursesOnGrid: grid }, {
+    mergeFields: ["coursesOnGrid"],
+  });
 }
 export async function loadCoursesOnGrid(uid: string) {
   return loadUserData<CoursesOnGrid>(uid, "coursesOnGrid", {} as CoursesOnGrid);

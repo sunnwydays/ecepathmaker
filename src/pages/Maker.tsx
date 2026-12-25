@@ -11,6 +11,7 @@ import {
   ViewToggle,
 } from "../utils/componentImports";
 import Seo from "../components/seo/Seo";
+import { hasFifthYear } from "../utils/emptyGrid";
 import GettingStarted from "../components/info/GettingStarted";
 import { useLayoutContext, useWidePage } from "../components/layout/Layout";
 import { iconButton } from "../styles/ui";
@@ -94,7 +95,7 @@ const Maker = () => {
           setCoreqString={setCoreqString}
         />
       </div>
-      {view === "magellan" && <MagellanView />}
+      {view === "magellan" && <MagellanView key={hasFifthYear(coursesOnGrid) ? "extended" : "standard"} />}
       <hr className={`mt-8 stroke-2 ${view === "grid" ? "" : "hidden"}`} />
       <div
         className={`${

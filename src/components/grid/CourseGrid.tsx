@@ -3,6 +3,7 @@ import {
   CourseGridProps,
   FilterState,
   ValidYearTerms,
+  YearTerm,
   GridPosition,
   CoursesUsed,
   GridPositionBase,
@@ -28,7 +29,8 @@ import {
 import { createPortal } from "react-dom";
 import Filter from "../forms/Filter";
 import CurriculumPicker from "../forms/CurriculumPicker";
-import SixthToggle from "../forms/SixthToggle";
+import { SixthToggle, YearFiveToggle } from "../forms/GridToggles";
+import { hasFifthYear, sixthFilled, studyTerms, withFifthYear } from "../../utils/emptyGrid";
 import WillYouGraduate from "../info/WillYouGraduate";
 import { getValidYearTerms } from "../../utils/getValidYearTerms";
 import { getYearTerm } from "../../utils/getYearTerm";
@@ -45,15 +47,14 @@ import { evaluate, getMembership, hasFlag } from "../../requirements/evaluate";
 import { useCurriculum, useLayoutContext } from "../layout/Layout";
 import { clearExtra, toggleExtra } from "../../utils/extraCourses";
 
-// Display order of the grid only: XX (courses taken before third year) is
-// first. The layout string and the grid's key order still end with XX.
-const ROWS = ["XX", "3F", "3S", "4F", "4S"] as const;
-const ROW_LABELS: Record<(typeof ROWS)[number], string> = {
+const ROW_LABELS: Record<YearTerm, string> = {
   XX: "XX · Before 3rd yr",
   "3F": "3F · 3rd yr fall",
   "3S": "3S · 3rd yr winter",
   "4F": "4F · 4th yr fall",
   "4S": "4S · 4th yr winter",
+  "5F": "5F · 5th yr fall",
+  "5S": "5S · 5th yr winter",
 };
 const NOTICE_MS = 4000;
 const FIVE_COLUMNS = [1, 2, 3, 4, 5];
@@ -76,27 +77,13 @@ const CourseGrid: FC<CourseGridProps> = ({
     showSixth,
   } = useLayoutContext();
 
-  // A filled sixth slot keeps the column visible (a loaded layout, a saved
-  // slot or a signed-in account can have one)
-  const sixthFilled = ROWS.some((term) => coursesOnGrid[`${term}.6`]);
-  const sixthVisible = showSixth || sixthFilled;
+  const rows: YearTerm[] = ["XX", ...studyTerms(coursesOnGrid)];
+  const sixthVisible = showSixth || sixthFilled(coursesOnGrid);
   const columns = sixthVisible ? SIX_COLUMNS : FIVE_COLUMNS;
 
   const [filters, setFilters] = useState<FilterState>({ ...defaultFilters });
 
-  const initialValidYearTerms = useMemo<ValidYearTerms>(
-    () =>
-      ({
-        "3F": true,
-        "3S": true,
-        "4F": true,
-        "4S": true,
-        XX: true,
-      } as ValidYearTerms),
-    []
-  );
-
-  const [validYearTerms, setValidYearTerms] = useState<ValidYearTerms>(initialValidYearTerms);
+  const [validYearTerms, setValidYearTerms] = useState<ValidYearTerms | null>(null);
   const [activeCourse, setActiveCourse] = useState<UniqueIdentifier | null>(null);
 
   // The card the user just moved: it fades in at its new spot (and only then)
@@ -206,7 +193,7 @@ const CourseGrid: FC<CourseGridProps> = ({
 
   const handleDragEnd = (e: DragEndEvent) => {
     setActiveCourse(null);
-    setValidYearTerms(initialValidYearTerms);
+    setValidYearTerms(null);
     const { over, active } = e;
     const code = active.id;
 
@@ -222,7 +209,7 @@ const CourseGrid: FC<CourseGridProps> = ({
     }
 
     const yearTerm = getYearTerm(over.id as GridPosition);
-    if (!validYearTerms[yearTerm]) {
+    if (validYearTerms && !validYearTerms[yearTerm]) {
       refuse(
         explainTerm(String(code), yearTerm, plan) ??
           `${code} cannot be taken in ${termName(yearTerm)}`
@@ -289,7 +276,7 @@ const CourseGrid: FC<CourseGridProps> = ({
       Object.keys(courses).forEach((courseCode) => (posMap[courseCode] = ""));
       return posMap;
     });
-    setCoursesOnGrid(emptyGrid);
+    setCoursesOnGrid(hasFifthYear(coursesOnGrid) ? withFifthYear(emptyGrid) : emptyGrid);
     setCourses((prev) => clearExtra(prev, Object.keys(prev)));
   };
 
@@ -380,7 +367,10 @@ const CourseGrid: FC<CourseGridProps> = ({
         <div className="flex flex-col flex-shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-x-4 w-full">
           <CurriculumPicker />
-          <SixthToggle />
+          <div className="flex items-center gap-5">
+            <YearFiveToggle />
+            <SixthToggle />
+          </div>
         </div>
         <div
           className={`grid ${
@@ -391,7 +381,7 @@ const CourseGrid: FC<CourseGridProps> = ({
           ref={screenshotRef}
           data-testid="grid"
         >
-          {ROWS.flatMap((term) => [
+          {rows.flatMap((term) => [
             <div
               key={term}
               data-row-label
@@ -402,8 +392,8 @@ const CourseGrid: FC<CourseGridProps> = ({
             </div>,
             ...columns.map((column) => {
               const slot = `${term}.${column}` as GridPositionBase;
-              const courseCode: string = coursesOnGrid[slot];
-              const valid = validYearTerms[term];
+              const courseCode = coursesOnGrid[slot];
+              const valid = validYearTerms?.[term] ?? true;
               return (
                 <Droppable
                   key={slot}

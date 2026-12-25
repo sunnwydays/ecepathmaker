@@ -8,8 +8,7 @@ import {
 import { addDependencies } from "../addDependencies";
 import { getValidYearTerms } from "../getValidYearTerms";
 import { PLAN_TERMS, PlanTerms } from "./parsePlan";
-
-const SLOTS = [1, 2, 3, 4, 5, 6];
+import { FIFTH_TERMS, SLOTS, withFifthYear } from "../emptyGrid";
 
 export interface ApplyPlanResult {
   coursesOnGrid: CoursesOnGrid;
@@ -32,7 +31,9 @@ export const applyPlan = ({
   courses: CourseList;
   coursesOnGrid: CoursesOnGrid;
 }): ApplyPlanResult => {
-  const grid: CoursesOnGrid = { ...coursesOnGrid };
+  const grid = FIFTH_TERMS.some((term) => plan[term])
+    ? withFifthYear(coursesOnGrid)
+    : { ...coursesOnGrid };
   const warnings: string[] = [];
   let placed = 0;
 

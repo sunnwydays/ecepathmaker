@@ -2,7 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { isValidString, parseString } from "../parseString";
 import { serializeLayout } from "../serializeLayout";
-import { emptyGrid } from "../emptyGrid";
+import { emptyGrid, restoreGrid, withFifthYear } from "../emptyGrid";
 import { CourseList, CoursesOnGrid } from "../../types/types";
 
 const root = join(__dirname, "..", "..", "..");
@@ -80,6 +80,27 @@ const packedCourses: CourseList = {
 };
 
 describe("serializeLayout", () => {
+  test("restores missing slots in order when the stored grid starts with 5S", () => {
+    const grid = restoreGrid({ "5S.3": "AAA111", ...emptyGrid });
+    expect(grid["5S.3"]).toBe("AAA111");
+    expect(Object.keys(grid)).toEqual(Object.keys(withFifthYear(emptyGrid)));
+    expect(restoreGrid(emptyGrid)).toEqual(emptyGrid);
+  });
+
+  test("Year 5 round-trips after XX, including empty rows, gaps and overloads", () => {
+    const extended = withFifthYear(grid({ "XX.3": "AAA111" }));
+    const check = () => {
+      const str = serializeLayout(extended, packedCourses);
+      expect(isValidString(str)).toBe(true);
+      expect(str.split("@@")[4]).toContain("AAA111");
+      expect(parseString(str).coursesOnGrid).toEqual(extended);
+    };
+    check();
+    extended["5F.3"] = "BBB222";
+    extended["5S.6"] = "CCC333";
+    check();
+  });
+
   test("packed grid", () => {
     expect(serializeLayout(packed, packedCourses)).toBe(
       "AAA111a%%6k#ffd699$$BBB222b%%f$$@@CCC333c%%$$@@DDD444d%%$$EEE555e%%$$FFF666f%%$$@@@@",

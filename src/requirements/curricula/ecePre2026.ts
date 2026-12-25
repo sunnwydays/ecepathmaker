@@ -33,7 +33,7 @@ export const commonRules: Rule[] = [
   {
     id: "capstone",
     label: "Capstone",
-    tooltip: "Both halves of the fourth-year capstone required",
+    tooltip: "Put both capstone halves in different terms of the same year (Year 4 or 5)",
     section: "basics",
     type: "capstone",
     pairs: [
@@ -41,7 +41,7 @@ export const commonRules: Rule[] = [
       ["APS490", "APS491"],
       ["BME498", "BME499"],
     ],
-    year: "4",
+    years: ["4", "5"],
   },
   {
     id: "courseLimit",

@@ -1,5 +1,5 @@
 import mockCourses from "../mockCourses";
-import { examplePlans } from "../examplePlans";
+import { examplePlans, fiveYearExample } from "../examplePlans";
 import { curricula } from "../../requirements/curricula";
 import { evaluate } from "../../requirements/evaluate";
 import { emptyGrid } from "../../utils/emptyGrid";
@@ -7,11 +7,14 @@ import { applyPlan } from "../../utils/planner/applyPlan";
 import { findGridProblems } from "../../utils/gridProblems";
 
 describe("example plans", () => {
-  it.each(curricula.map((c) => [c.id, c] as const))(
+  it.each(curricula.flatMap((c) => [
+    [c.id, c, examplePlans[c.id]] as const,
+    [`${c.id} with Year 5`, c, fiveYearExample(examplePlans[c.id])] as const,
+  ]))(
     "%s has one that graduates with every course in a valid term",
-    (id, curriculum) => {
+    (_id, curriculum, example) => {
       const applied = applyPlan({
-        plan: examplePlans[id],
+        plan: example,
         courses: mockCourses,
         coursesOnGrid: emptyGrid,
       });

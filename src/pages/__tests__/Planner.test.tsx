@@ -81,6 +81,21 @@ describe('Planner page', () => {
         expect(grid['3F.2']).toBe('ECE345');
     });
 
+    it('loads a fifth year and includes it in locks, workload and prompts', () => {
+        renderPage();
+        expect(prompt()).not.toContain('5S: ...');
+        loadPlan('4S: ECE302\n5F: ECE421, ECE496\n5S: ECE497');
+        expect(screen.getByText(/Loaded 4 courses/)).toBeInTheDocument();
+        expect(screen.getByTestId('toggle-year-five')).toHaveAttribute('aria-checked', 'true');
+        fireEvent.click(screen.getByTestId('lock-5S'));
+        fireEvent.click(screen.getByTestId('workload-lightFourth'));
+        expect(prompt()).toContain('Keep these terms exactly as they are: 5S.');
+        expect(prompt()).toContain('Keep 4F and 4S light');
+        expect(prompt()).toContain('5F: ECE421, ECE496');
+        expect(prompt()).toContain('5F: ...\n5S: ...');
+        expect(prompt()).not.toContain('5 per term');
+    });
+
     it('checks the requirements and copies the problems for the AI', async () => {
         const writeText = jest.fn().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -183,6 +198,16 @@ describe('Planner share link', () => {
         expect(screen.getByTestId('must-take')).toHaveValue('ECE345');
         expect(screen.getByTestId('interest-notes')).toHaveValue('robotics');
         expect(prompt()).toContain('Admitted Fall 2026+ · Electrical');
+    });
+
+    it('restores six terms and a lighter fourth year from a link', () => {
+        render(
+            <MemoryRouter initialEntries={['/plan?y=5&w=lightFourth']}>
+                <Layout><Planner/></Layout>
+            </MemoryRouter>
+        );
+        expect(screen.getByTestId('workload-lightFourth')).toBeChecked();
+        expect(prompt()).toContain('all six terms listed');
     });
 
     it('ignores unknown values in the link', () => {

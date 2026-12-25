@@ -283,11 +283,11 @@ export function evaluate(
     breadthGroups = inAreaOrder(kernel).filter((g) => !depth.has(g));
   }
 
-  const isCapstone = (a: string, b: string, year: string): boolean =>
+  const isCapstone = (a: string, b: string, years: string[]): boolean =>
     gridCourses.includes(a) &&
     gridCourses.includes(b) &&
-    coursesUsed[a][0] === year &&
-    coursesUsed[b][0] === year &&
+    years.includes(coursesUsed[a][0]) &&
+    coursesUsed[b][0] === coursesUsed[a][0] &&
     coursesUsed[a][1] !== coursesUsed[b][1];
 
   const results: RequirementResult[] = curriculum.requirements.map(
@@ -307,7 +307,7 @@ export function evaluate(
           met = have >= need;
           break;
         case "capstone":
-          met = rule.pairs.some(([a, b]) => isCapstone(a, b, rule.year));
+          met = rule.pairs.some(([a, b]) => isCapstone(a, b, rule.years));
           have = met ? 1 : 0;
           need = 1;
           break;

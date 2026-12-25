@@ -3,12 +3,15 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { useCurriculum, useLayoutContext } from "../components/layout/Layout";
 import { CurriculumPicker } from "../utils/componentImports";
+import { YearFiveToggle } from "../components/forms/GridToggles";
+import { hasFifthYear, studyTerms, withFifthYear } from "../utils/emptyGrid";
 import Seo from "../components/seo/Seo";
 import { SITE_URL } from "../lib/site";
 import { buttonPrimary, buttonSecondary, eyebrow, input, panel, textLink } from "../styles/ui";
 import { clearExtra } from "../utils/extraCourses";
 import {
   buildPrompt,
+  planExample,
   groupHints,
   groupWord,
   PlannerAnswers,
@@ -33,8 +36,6 @@ const plannerJsonLd: Record<string, unknown> = {
     },
   ],
 };
-
-const LOCKABLE_TERMS: PlanTerm[] = ["3F", "3S", "4F", "4S"];
 
 type LoadResult =
   | { kind: "error" }
@@ -80,6 +81,13 @@ const Planner = () => {
     setDependencies,
   } = useLayoutContext();
 
+  const fifthYear = hasFifthYear(coursesOnGrid);
+  const terms = studyTerms(coursesOnGrid);
+  const count = fifthYear ? "six" : "four";
+  useEffect(() => {
+    if (shared.fifthYear) setCoursesOnGrid((grid) => withFifthYear(grid));
+  }, [shared.fifthYear, setCoursesOnGrid]);
+
   const [interests, setInterests] = useState<string[]>(() =>
     shared.interests.filter((id) =>
       getCurriculum(shared.curriculum ?? curriculum.id).groups.some(
@@ -94,7 +102,8 @@ const Planner = () => {
   const [useGrid, setUseGrid] = useState(true);
   const [lockedTerms, setLockedTerms] = useState<PlanTerm[]>([]);
   const [taken, setTaken] = useState(shared.taken);
-  const [workload, setWorkload] = useState<Workload>(shared.workload);
+  const [selectedWorkload, setWorkload] = useState<Workload>(shared.workload);
+  const workload = !fifthYear && selectedWorkload === "lightFourth" ? "even" : selectedWorkload;
   const [mustTake, setMustTake] = useState(shared.mustTake);
   const [avoid, setAvoid] = useState(shared.avoid);
   const [notes, setNotes] = useState("");
@@ -114,7 +123,7 @@ const Planner = () => {
           ...result.warnings.map((w) => `- ${w}`),
           ...result.unmet.map((u) => `- Not met: ${u}`),
           "",
-          "Please fix them and give me the corrected plan in the same format, all four terms in one code block.",
+          `Please fix them and give me the corrected plan in the same format, all ${count} terms in one code block.`,
         ].join("\n")
       : "";
 
@@ -156,6 +165,7 @@ const Planner = () => {
     setSearchParams(
       writeShared({
         curriculum: curriculum.id,
+        fifthYear,
         interests,
         interestNotes,
         designation,
@@ -168,6 +178,7 @@ const Planner = () => {
     );
   }, [
     curriculum.id,
+    fifthYear,
     interests,
     interestNotes,
     designation,
@@ -309,7 +320,10 @@ const Planner = () => {
 
       <div className="flex flex-col gap-6">
         <Step step={1} title="About you">
-          <CurriculumPicker />
+          <div className="flex flex-wrap items-center gap-x-6">
+            <CurriculumPicker />
+            <YearFiveToggle />
+          </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <button
               type="button"
@@ -381,9 +395,10 @@ const Planner = () => {
             <legend className="mb-1 text-sm font-medium">Workload</legend>
             {(
               [
-                ["even", "About even across all four terms"],
-                ["front", "Harder third year, easier fourth year"],
+                ["even", `About even across all ${count} terms`],
+                ["front", "Harder third year, easier later terms"],
                 ["lightThird", "Lighter third year (e.g. for PEY applications)"],
+                ...(fifthYear ? [["lightFourth", "Lighter fourth year (courses during PEY)"] as const] : []),
               ] as const
             ).map(([value, label]) => (
               <label key={value} className={checkbox}>
@@ -416,7 +431,7 @@ const Planner = () => {
                   <legend className="mb-1 text-sm">
                     Terms that are done or locked in
                   </legend>
-                  {LOCKABLE_TERMS.map((term) => (
+                  {terms.map((term) => (
                     <label key={term} className={checkbox}>
                       <input
                         type="checkbox"
@@ -544,7 +559,7 @@ const Planner = () => {
             rows={6}
             value={planText}
             onChange={(e) => setPlanText(e.target.value)}
-            placeholder={"3F: ECE302, ECE345, ...\n3S: ...\n4F: ...\n4S: ..."}
+            placeholder={planExample(coursesOnGrid)}
             aria-label="Plan from the AI"
             className={`${input} w-full font-mono text-sm`}
             data-testid="plan-input"

@@ -734,7 +734,16 @@ describe('pre-2026: each course counted once', () => {
 });
 
 describe('capstone under 2026', () => {
-  it('needs both halves in year 4 in different terms', () => {
+  it('rejects halves split across Years 4 and 5', () => {
+    const split = evaluate(ele2026, {
+      courses: {},
+      coursesOnGrid: { ...emptyGrid, '4F.1': 'ECE496', '5S.1': 'ECE497' },
+      coursesUsed: { ECE496: '4F.1', ECE497: '5S.1' },
+    });
+    expect(result(split, 'capstone').met).toBe(false);
+  });
+
+  it('needs both halves in different terms', () => {
     const ok = run(ele2026, ['ECE496', 'ECE497']);
     expect(result(ok, 'capstone').met).toBe(true);
     const sameTerm = evaluate(ele2026, {

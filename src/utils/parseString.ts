@@ -3,11 +3,9 @@ import {
   CourseCardPropsWithoutCode,
   CoursesUsed,
   ParseString,
-  GridPosition,
-  GridPositionBase,
 } from "../types/types";
 import { addDependencies } from "./addDependencies";
-import { emptyGrid } from "./utilImports";
+import { emptyGrid, EXTENDED_LAYOUT_TERMS, LAYOUT_TERMS, SLOTS, withFifthYear } from "./emptyGrid";
 import { normalizeColor } from "./normalizeColor";
 import { validateCourseCode, validateCourseName } from "./validateCourse";
 import { UniqueIdentifier } from "@dnd-kit/core";
@@ -38,7 +36,7 @@ export const isValidString = (str: string): boolean => {
 
   // Split into terms
   const terms = str.split("@@");
-  if (terms.length > 5) return false;
+  if (terms.length > LAYOUT_TERMS.length && terms.length !== EXTENDED_LAYOUT_TERMS.length) return false;
 
   const validOptionChars = new Set([
     "f", "s",
@@ -50,7 +48,7 @@ export const isValidString = (str: string): boolean => {
   return terms.every((term) => {
     // Check each term
     const courses = term.split("$$");
-    if (courses.length > 6) return false;
+    if (courses.length > SLOTS.length) return false;
 
     return courses.every((course) => {
       if (!course) return true; // Empty slots are allowed
@@ -110,24 +108,18 @@ export const parseString = (str: string): ParseString => {
   str = str.trim();
   const terms = str.split("@@");
   const courses: CourseList = {};
-  const coursesOnGrid = { ...emptyGrid };
+  const extended = terms.length === EXTENDED_LAYOUT_TERMS.length;
+  const termMap = extended ? EXTENDED_LAYOUT_TERMS : LAYOUT_TERMS;
+  const coursesOnGrid = extended ? withFifthYear(emptyGrid) : { ...emptyGrid };
 
   const coursesUsed: CoursesUsed = {};
   const dependencies: Map<UniqueIdentifier, Set<UniqueIdentifier>> = new Map();
 
-  const termMap: { [key: number]: string } = {
-    0: "3F",
-    1: "3S",
-    2: "4F",
-    3: "4S",
-    4: "XX",
-  };
-
   terms.forEach((term, termIndex) => {
-    if (termIndex > 4) return;
+    if (termIndex >= termMap.length) return;
     const coursesInTerm = term.split("$$");
     coursesInTerm.forEach((courseStr, slotIndex) => {
-      if (!courseStr || slotIndex > 5) return;
+      if (!courseStr || slotIndex >= SLOTS.length) return;
 
       const [codeAndName, optionsWithPreq] = courseStr.split("%%");
       const code = codeAndName.substring(0, 6);
@@ -218,8 +210,8 @@ export const parseString = (str: string): ParseString => {
       }
 
       courses[code] = course;
-      const position = `${termMap[termIndex]}.${slotIndex + 1}` as GridPosition;
-      coursesOnGrid[position as GridPositionBase] = code;
+      const position = `${termMap[termIndex]}.${SLOTS[slotIndex]}` as const;
+      coursesOnGrid[position] = code;
       coursesUsed[code] = position;
 
       addDependencies({code, courses, dependencies});

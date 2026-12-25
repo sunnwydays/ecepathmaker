@@ -1,8 +1,9 @@
 import { Dispatch, SetStateAction } from "react";
-import { FilterState, YearTerm } from "../types/types";
+import { FilterState } from "../types/types";
 import { useCurriculum, useLayoutContext } from "../components/layout/Layout";
 import { filterCourses } from "./filterCourses";
 import { explainTerm } from "./gridProblems";
+import { studyTerms } from "./emptyGrid";
 import { getTakeTerms } from "./courseStatus";
 import { useAddToGrid } from "./useAddToGrid";
 
@@ -30,7 +31,8 @@ export const useQuickAdd = (
       return { success: false, message: `No free slot for ${code} in ${terms.join(", ")}` };
     }
     const { onlyF } = courses[code];
-    const lastTerm: YearTerm = onlyF ? "4F" : "4S";
+    const termsOnGrid = studyTerms(coursesOnGrid);
+    const lastTerm = termsOnGrid[termsOnGrid.length - (onlyF ? 2 : 1)];
     const why = explainTerm(code, lastTerm, { courses, coursesUsed, coursesOnGrid });
     return { success: false, message: why ?? `No valid slots for ${code}` };
   };

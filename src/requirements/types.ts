@@ -31,8 +31,8 @@ export type Rule = RuleBase &
       { type: "courses"; anyOf: string[] }
     | // At most `max` courses on the grid for degree credit (EXT not counted).
       { type: "maxCourses"; max: number }
-    | // Both halves of one pair, both in the given year, in different terms.
-      { type: "capstone"; pairs: [string, string][]; year: string }
+    | // Both halves of one pair, in different terms of the same eligible year.
+      { type: "capstone"; pairs: [string, string][]; years: string[] }
     | // Pre-2026 breadth: `kernelAreas` kernel courses, each in a different
       // group. Exclusive (see "slots"). Used together with areaDepth.
       { type: "areaBreadth"; kernelAreas: number }

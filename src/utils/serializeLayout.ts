@@ -1,4 +1,5 @@
-import { CourseList, CoursesOnGrid, GridPositionBase } from "../types/types";
+import { CourseList, CoursesOnGrid } from "../types/types";
+import { EXTENDED_LAYOUT_TERMS, hasFifthYear, LAYOUT_TERMS, SLOTS } from "./emptyGrid";
 import { normalizeColor } from "./normalizeColor";
 
 const serializeReqs = (label: string, reqs?: (string | string[])[]) => {
@@ -6,9 +7,6 @@ const serializeReqs = (label: string, reqs?: (string | string[])[]) => {
   const parts = reqs.map((r) => (Array.isArray(r) ? r.join("|") : r));
   return label + parts.join(",");
 };
-
-const TERMS = ["3F", "3S", "4F", "4S", "XX"];
-const SLOTS = 6;
 
 const serializeCourse = (code: string, course: CourseList[string]): string => {
   let str = code + course.name + "%%";
@@ -36,11 +34,10 @@ export const serializeLayout = (
   coursesOnGrid: CoursesOnGrid,
   courses: CourseList,
 ): string =>
-  TERMS.map((term) => {
-    const slots = Array.from({ length: SLOTS }, (_, i) => {
-      const code = coursesOnGrid[`${term}.${i + 1}` as GridPositionBase];
-      const course = code ? courses[code] : undefined;
-      return course ? serializeCourse(code, course) : "";
+  (hasFifthYear(coursesOnGrid) ? EXTENDED_LAYOUT_TERMS : LAYOUT_TERMS).map((term) => {
+    const slots = SLOTS.map((slot) => {
+      const code = coursesOnGrid[`${term}.${slot}`];
+      return code && courses[code] ? serializeCourse(code, courses[code]) : "";
     });
     // Keep empty slots before the last course so positions survive a reload
     const last = slots.map((s) => s !== "").lastIndexOf(true);
@@ -48,7 +45,7 @@ export const serializeLayout = (
     // term without a sixth course is written as before the sixth slot existed.
     // Slot 6 has no trailer.
     const noTrailer = (i: number) =>
-      i === SLOTS - 1 || (i === SLOTS - 2 && last === SLOTS - 2);
+      i === SLOTS.length - 1 || (i === SLOTS.length - 2 && last === SLOTS.length - 2);
     return slots
       .slice(0, last + 1)
       .map((s, i) => (noTrailer(i) ? s : s + "$$"))
