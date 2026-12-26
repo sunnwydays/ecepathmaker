@@ -23,6 +23,7 @@ import {
   BOXES,
   buildMagellanForm,
   Entered,
+  magellanChanges,
   storeYears,
   plannedInArea,
   sessionLabel,
@@ -33,7 +34,7 @@ import { findGridProblems } from "../../utils/gridProblems";
 import CurriculumPicker from "../forms/CurriculumPicker";
 import StudyYearPickers from "../forms/StudyYearPickers";
 import ViewToggle from "../forms/ViewToggle";
-import Announcement from "../info/Announcement";
+import { useNotify } from "../info/Notices";
 import { useCurriculum, useFluidPage, useLayoutContext } from "../layout/Layout";
 import { SLOTS, studyTerms } from "../../utils/emptyGrid";
 import { useStudyYears } from "../../utils/useStudyYears";
@@ -49,8 +50,10 @@ type Show = (typeof SHOW)[number]["id"];
 
 const EnteredContext = createContext<{
   entered: Entered;
+  // The session Magellan still has, for courses planned in another one
+  moved: Record<string, string>;
   toggle: (code: string, session: string) => void;
-}>({ entered: {}, toggle: () => {} });
+}>({ entered: {}, moved: {}, toggle: () => {} });
 
 // H1 is a half course at St. George, which is what nearly every course is
 const magellanCode = (code: string) =>
@@ -107,6 +110,51 @@ const LabelledSession: FC<{ value: string; code: string }> = ({ value, code }) =
   </span>
 );
 
+/** After a moved course's name: the session to change in Magellan */
+const Was: FC<{ code?: string }> = ({ code }) => {
+  const { moved } = useContext(EnteredContext);
+  if (!code || !moved[code]) return null;
+  return (
+    <span className="ml-1 whitespace-nowrap text-xs font-normal text-gray-600 dark:text-gray-300">
+      was {moved[code]}
+    </span>
+  );
+};
+
+/** A course that left the plan. The button marks it as taken off in Magellan. */
+const TakeOffRow: FC<{
+  code: string;
+  session: string;
+  name?: string;
+  taken: boolean;
+  onToggle: () => void;
+}> = ({ code, session, name, taken, onToggle }) => (
+  <li className="flex items-center gap-2 py-0.5">
+    <button
+      type="button"
+      aria-pressed={taken}
+      aria-label={`${code} taken off in Magellan`}
+      title={`${sessionLabel(session)}. ${taken ? "Taken off: click to undo" : "Click once you have taken it off"}`}
+      onClick={onToggle}
+      className={`${sessionBox} flex items-center justify-center gap-1 font-semibold transition-colors ${
+        taken
+          ? "border-comp4 bg-comp1/30 text-comp4 dark:bg-transparent dark:text-comp1"
+          : "border-comp4 bg-comp4 text-white hover:brightness-90"
+      }`}
+    >
+      {taken && <Check aria-hidden size={14} strokeWidth={3} />}
+      <span>{session}</span>
+    </button>
+    <span className="w-24 shrink-0 text-sm">{sessionLabel(session)}</span>
+    <span className="px-1 leading-snug">
+      <span className={`font-semibold ${CODE}`}>
+        {magellanCapstones.some(([first]) => first === code) ? `${code}Y1` : magellanCode(code)}
+      </span>
+      {name && `: ${name}`}
+    </span>
+  </li>
+);
+
 const KERNEL = "bg-[#ffff99] dark:bg-yellow-200/25";
 const CODE = "text-[#0000a8] dark:text-blue-200";
 const courseName = (code: string) =>
@@ -149,6 +197,7 @@ const Column: FC<{
                 {term}
               </span>
               : {courseName(code)}
+              <Was code={code} />
             </span>
           </li>
         );
@@ -169,6 +218,7 @@ const PlannedRows: FC<{ courses: AreaCourse[] }> = ({ courses }) => (
             {column}
           </span>
           : {courseName(code)}
+          <Was code={code} />
         </span>
       </li>
     ))}
@@ -180,8 +230,8 @@ const TypedRows: FC<{
   boxes: number;
   // Leaves out the boxes with nothing to type in
   onlyMine: boolean;
-  onCopyFailed: () => void;
-}> = ({ courses, boxes, onlyMine, onCopyFailed }) => {
+}> = ({ courses, boxes, onlyMine }) => {
+  const notify = useNotify();
   const [copied, setCopied] = useState("");
   useEffect(() => {
     if (!copied) return;
@@ -195,7 +245,7 @@ const TypedRows: FC<{
       setCopied(code);
     } catch (err) {
       console.error("Failed to copy:", err);
-      onCopyFailed();
+      notify({ message: "Could not copy. Select the code and copy it yourself" });
     }
   };
 
@@ -231,6 +281,7 @@ const TypedRows: FC<{
                 {course.placeholder
                   ? `${course.code} is a placeholder: pick a real course`
                   : course.name}
+                <Was code={course.code} />
                 {i >= boxes && (
                   <strong className="text-comp3 dark:text-comp1">
                     {" "}
@@ -282,24 +333,44 @@ const MagellanView: FC = () => {
   }, [show]);
   const onlyMine = show === "mine";
 
-  const enteredContext = useMemo(
-    () => ({
-      entered,
-      toggle: (code: string, session: string) =>
-        setEntered((prev) => {
-          const { [code]: before, ...rest } = prev;
-          return before === session ? rest : { ...rest, [code]: session };
-        }),
-    }),
-    [entered, setEntered]
-  );
+  const notify = useNotify();
+  // The courses ticked since the view was opened, each with what Magellan had
+  // before (nothing for a new one), so a misclick can be undone. Their rows stay.
+  const [touched, setTouched] = useState<Record<string, string | undefined>>({});
 
-  const [copyFailed, setCopyFailed] = useState(false);
-  useEffect(() => {
-    if (!copyFailed) return;
-    const timer = setTimeout(() => setCopyFailed(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copyFailed]);
+  /** Ticks a session as entered, or takes the tick back */
+  const toggle = (code: string, session: string) => {
+    const { [code]: had, ...rest } = entered;
+    if (had !== session) {
+      setTouched((prev) => ({ ...prev, [code]: had }));
+      setEntered({ ...rest, [code]: session });
+      return;
+    }
+    const before = touched[code];
+    setEntered(before && before !== session ? { ...rest, [code]: before } : rest);
+  };
+
+  /** The same for a course to take off */
+  const toggleTakenOff = (code: string) => {
+    const { [code]: had, ...rest } = entered;
+    if (had) {
+      setTouched((prev) => ({ ...prev, [code]: had }));
+      setEntered(rest);
+    } else {
+      setEntered({ ...rest, [code]: touched[code]! });
+    }
+  };
+
+  const untickAll = () => {
+    const before = entered;
+    setEntered({});
+    setTouched({});
+    notify({
+      success: true,
+      message: "Unticked everything",
+      action: { label: "Undo", onClick: () => setEntered(before) },
+    });
+  };
 
   const form = useMemo(
     () => buildMagellanForm(coursesOnGrid, courses, years),
@@ -328,13 +399,12 @@ const MagellanView: FC = () => {
       <div className="dark:text-gray-50">
         <CurriculumPicker />
         <p className={emptyState}>
-          The Magellan view only covers students admitted before Fall 2026 for now.
+          This only covers students admitted before Fall 2026 for now.
         </p>
       </div>
     );
   }
 
-  const onCopyFailed = () => setCopyFailed(true);
   // Every course to enter, with its session
   const toEnter: [string, string][] = [
     ...Object.entries(form.sessions),
@@ -348,9 +418,19 @@ const MagellanView: FC = () => {
   ];
   const done = toEnter.filter(([code, session]) => entered[code] === session).length;
   const nothingPlanned = !toEnter.length;
+  const { moved, removed } = magellanChanges(toEnter, entered);
+  // Rows to take off, with the ones already taken off in this visit
+  const planned = new Set(toEnter.map(([code]) => code));
+  const takeOff = [
+    ...removed.map(([code, session]) => ({ code, session, taken: false })),
+    ...Object.entries(touched).flatMap(([code, session]) =>
+      session && !entered[code] && !planned.has(code) ? [{ code, session, taken: true }] : []
+    ),
+  ].sort((a, b) => a.code.localeCompare(b.code));
+  const allEntered = done === toEnter.length && !removed.length;
 
   return (
-    <EnteredContext.Provider value={enteredContext}>
+    <EnteredContext.Provider value={{ entered, moved, toggle }}>
     <div className="dark:text-gray-50" data-testid="magellan-view">
       <div
         className={`mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 bg-green1 bg-opacity-25 p-4 dark:bg-green4 dark:bg-opacity-40 ${panelEdge}`}
@@ -433,12 +513,14 @@ const MagellanView: FC = () => {
               />
             </span>
             <span className="tabular-nums" aria-live="polite">
-              {done === toEnter.length
+              {allEntered
                 ? "🎉 All entered! Now Evaluate and Save Profile"
-                : `${done} of ${toEnter.length} entered`}
+                : `${done} of ${toEnter.length} entered${
+                    removed.length ? `, ${removed.length} to take off` : ""
+                  }`}
             </span>
             {done > 0 && (
-              <button type="button" onClick={() => setEntered({})} className={textLink}>
+              <button type="button" onClick={untickAll} className={textLink}>
                 Untick all
               </button>
             )}
@@ -454,13 +536,32 @@ const MagellanView: FC = () => {
           </p>
         )}
 
+        {!nothingPlanned && takeOff.length > 0 && (
+          <Section title="Take off in Magellan">
+            <p className="mt-2 text-sm">
+              Still in Magellan, but not in your plan any more. Set it back to “Select”, or
+              empty its box.
+            </p>
+            <ul className="mt-1">
+              {takeOff.map((row) => (
+                <TakeOffRow
+                  key={row.code}
+                  {...row}
+                  name={courseName(row.code) ?? courses[row.code]?.name}
+                  onToggle={() => toggleTakenOff(row.code)}
+                />
+              ))}
+            </ul>
+          </Section>
+        )}
+
         {magellanAreas.map((area) => {
-          const planned = plannedInArea(area, form.sessions);
-          if (onlyMine && !planned.length) return null;
+          const rows = plannedInArea(area, form.sessions);
+          if (onlyMine && !rows.length) return null;
           return (
             <Section key={area.title} title={area.title}>
               {onlyMine ? (
-                <PlannedRows courses={planned} />
+                <PlannedRows courses={rows} />
               ) : (
                 <div className="mt-1 grid sm:grid-cols-2 grid-cols-1 gap-x-4">
                   <Column area={area} term="F" sessions={form.sessions} />
@@ -479,6 +580,7 @@ const MagellanView: FC = () => {
               ) : (
                 <Session value={form.economics} code="ECE472" />
               )}
+              {form.economics && <Was code="ECE472" />}
             </div>
           </Section>
         )}
@@ -488,7 +590,10 @@ const MagellanView: FC = () => {
             {onlyMine && form.capstone ? (
               <div className="mt-2 flex items-center gap-2">
                 <LabelledSession value={form.capstone.session} code={form.capstone.code} />
-                <span className={`px-1 font-semibold ${CODE}`}>{form.capstone.code}Y1</span>
+                <span className={`px-1 font-semibold ${CODE}`}>
+                  {form.capstone.code}Y1
+                  <Was code={form.capstone.code} />
+                </span>
               </div>
             ) : (
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -502,6 +607,7 @@ const MagellanView: FC = () => {
                   );
                 })}
                 <Session value={form.capstone?.session} code={form.capstone?.code} />
+                <Was code={form.capstone?.code} />
               </div>
             )}
           </Section>
@@ -515,16 +621,11 @@ const MagellanView: FC = () => {
                   courses={form[id]}
                   boxes={BOXES[id]}
                   onlyMine={onlyMine}
-                  onCopyFailed={onCopyFailed}
                 />
               </Section>
             )
         )}
       </div>
-
-      {copyFailed && (
-        <Announcement>Could not copy. Select the code and copy it yourself</Announcement>
-      )}
     </div>
     </EnteredContext.Provider>
   );

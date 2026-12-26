@@ -2,7 +2,14 @@ import mockCourses from "../../data/mockCourses";
 import { magellanAreas, magellanOnlyNames } from "../../data/magellanForm";
 import { CourseList, CoursesOnGrid } from "../../types/types";
 import { emptyGrid } from "../emptyGrid";
-import { buildMagellanForm, defaultYears, plannedInArea, sessionLabel, toSession } from "../magellan";
+import {
+  buildMagellanForm,
+  defaultYears,
+  magellanChanges,
+  plannedInArea,
+  sessionLabel,
+  toSession,
+} from "../magellan";
 
 const years = { third: 2026, fourth: 2027 };
 const build = (grid: Partial<CoursesOnGrid>, extra: CourseList = {}) =>
@@ -29,6 +36,18 @@ describe("sessions", () => {
   it("defaults to the next September, with PEY before fourth year", () => {
     expect(defaultYears(new Date(2027, 1, 10))).toEqual({ third: 2027, fourth: 2029 });
     expect(defaultYears(new Date(2026, 11, 24))).toEqual({ third: 2027, fourth: 2029 });
+  });
+});
+
+describe("magellanChanges", () => {
+  it("finds the moved and the removed courses, listing a capstone once", () => {
+    const entered = {
+      ECE302: "20269", ECE311: "20269", ECE568: "20281", ECE496: "20279", ECE497: "20281",
+    };
+    expect(magellanChanges([["ECE302", "20269"], ["ECE311", "20271"], ["ECE421", "20279"]], entered)).toEqual({
+      moved: { ECE311: "20269" },
+      removed: [["ECE568", "20281"], ["ECE496", "20279"]],
+    });
   });
 });
 

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { Maker } from '../../utils/pageImports';
 import { Layout } from '../../utils/componentImports';
 import { emptyGrid } from '../../utils/emptyGrid';
+import { magellanProfile } from '../../test-utils/magellanProfile';
 
 const renderMaker = (url = '/') =>
     render(
@@ -124,5 +125,71 @@ describe('Magellan view', () => {
         const picker = within(view).getByTestId('curriculum-picker') as HTMLSelectElement;
         fireEvent.change(picker, { target: { value: picker.options[1].value } });
         expect(screen.getByText(/only covers students admitted before Fall 2026/)).toBeInTheDocument();
+    });
+});
+
+describe('what changed since it was entered', () => {
+    const progress = () => screen.getByTestId('entered-progress');
+    const takeOff = (code: string) => screen.getByRole('button', { name: `${code} taken off in Magellan` });
+    const tick = (code: string) =>
+        fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${code} entered in Magellan`) })[0]);
+    // The imported profile, with some slots of the grid changed
+    const importThenChange = (change: (grid: Record<string, string>) => void) => {
+        renderMaker();
+        fireEvent.click(screen.getByText('Import from Magellan'));
+        fireEvent.change(screen.getByPlaceholderText('Paste your Magellan profile'), { target: { value: magellanProfile } });
+        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+        cleanup();
+        const grid = JSON.parse(localStorage.getItem('coursesOnGrid')!);
+        change(grid);
+        localStorage.setItem('coursesOnGrid', JSON.stringify(grid));
+        renderMaker('/?view=magellan');
+        fireEvent.click(screen.getByText('All courses'));
+    };
+    const slotOf = (grid: Record<string, string>, code: string) =>
+        Object.keys(grid).find((slot) => grid[slot] === code)!;
+
+    beforeEach(() => localStorage.clear());
+
+    it('asks to take off a removed course before saying all is entered', () => {
+        importThenChange((grid) => { grid[slotOf(grid, 'ECE568')] = ''; });
+        expect(section(/^Take off/)).toHaveTextContent('20281Winter 2028ECE568H1: Computer Security');
+        expect(progress()).toHaveTextContent('17 of 17 entered, 1 to take off');
+        expect(progress()).not.toHaveTextContent('All entered');
+        fireEvent.click(takeOff('ECE568'));
+        expect(takeOff('ECE568')).toHaveAttribute('aria-pressed', 'true');
+        expect(progress()).toHaveTextContent('All entered');
+        fireEvent.click(takeOff('ECE568'));
+        expect(progress()).toHaveTextContent('1 to take off');
+    });
+
+    it('says where a moved course was, and keeps that if the tick is taken back', () => {
+        importThenChange((grid) => {
+            grid['4S.6'] = grid[slotOf(grid, 'ECE421')];
+            grid[slotOf(grid, 'ECE421')] = '';
+        });
+        const area = () => section(/^Area 4/);
+        expect(area()).toHaveTextContent('was 20279');
+        tick('ECE421');
+        expect(area()).not.toHaveTextContent('was 20279');
+        tick('ECE421');
+        expect(area()).toHaveTextContent('was 20279');
+    });
+
+    it('lists a removed capstone once', () => {
+        importThenChange((grid) => {
+            grid[slotOf(grid, 'ECE496')] = '';
+            grid[slotOf(grid, 'ECE497')] = '';
+        });
+        expect(within(section(/^Take off/)).getAllByRole('listitem')).toHaveLength(1);
+        expect(section(/^Take off/)).toHaveTextContent('ECE496Y1');
+    });
+
+    it('can undo unticking everything', () => {
+        importThenChange(() => {});
+        fireEvent.click(screen.getByText('Untick all'));
+        expect(progress()).toHaveTextContent('0 of 18 entered');
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(progress()).toHaveTextContent('All entered');
     });
 });

@@ -82,6 +82,24 @@ export const readEntered = (): Entered => readJson(ENTERED_KEY) ?? {};
 export const storeEntered = (entered: Entered) =>
   localStorage.setItem(ENTERED_KEY, JSON.stringify(entered));
 
+/**
+ * What differs between the courses to enter and what Magellan has: courses
+ * entered for another session (with the one Magellan has), and courses entered
+ * that are no longer planned.
+ */
+export const magellanChanges = (toEnter: [string, string][], entered: Entered) => {
+  const planned = new Map(toEnter);
+  const moved: Record<string, string> = {};
+  for (const [code, session] of planned) {
+    if (entered[code] && entered[code] !== session) moved[code] = entered[code];
+  }
+  // Magellan lists a capstone once, under its first half
+  const removed = Object.entries(entered).filter(
+    ([code]) => !planned.has(code) && !magellanCapstones.some(([, second]) => second === code)
+  );
+  return { moved, removed };
+};
+
 export interface TypedCourse {
   code: string;
   name: string;
