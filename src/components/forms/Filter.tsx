@@ -74,7 +74,7 @@ const Filter: FC<{
 
         <div className="space-y-2">
           <h3 className={eyebrow}>{word}s</h3>
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-wrap gap-4 justify-center">
             {curriculum.groups.map((group) => (
               <label
                 key={group.id}
@@ -104,7 +104,7 @@ const Filter: FC<{
 
         <div className="space-y-2">
           <h3 className={eyebrow}>Term Availability</h3>
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-wrap gap-4 justify-center">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -131,7 +131,7 @@ const Filter: FC<{
 
         <div className="space-y-2">
           <h3 className={eyebrow}>Course Type</h3>
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-wrap gap-4 justify-center">
             <label
               className="flex items-center gap-2"
               title={`The core course of ${word === "Area" ? "an area" : "a group"}, used for breadth`}

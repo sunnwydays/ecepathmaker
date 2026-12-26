@@ -39,11 +39,12 @@ const SavedPlans: FC<{ open: boolean; onClose: () => void }> = ({ open, onClose 
   const [showText, setShowText] = useState(false);
 
   const save = (index: number) => {
+    const existing = savedLayouts[index];
+    const replacing = !isFreeSlot(existing);
     const layout = {
-      name: name.trim() || `Plan ${index + 1}`,
+      name: name.trim() || (replacing ? existing.name : `Plan ${index + 1}`),
       str: serializeLayout(coursesOnGrid, courses),
     };
-    const replacing = !isFreeSlot(savedLayouts[index]);
     setSavedLayouts(putLayout(savedLayouts, index, layout));
     setName("");
     notify({

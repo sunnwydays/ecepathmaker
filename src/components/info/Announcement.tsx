@@ -32,7 +32,7 @@ const Announcement: FC<AnnouncementProps> = ({
             role="status"
             aria-live="polite"
             className="
-                fixed top-6 left-1/2 transform -translate-x-1/2
+                fixed bottom-6 left-1/2 transform -translate-x-1/2
                 flex items-center justify-center
                 z-50
             "
@@ -45,8 +45,8 @@ const Announcement: FC<AnnouncementProps> = ({
                 text-center
                 flex items-center justify-center gap-3
                 ${leaving
-                    ? 'animate-out fade-out slide-out-to-top-2 fill-mode-forwards duration-150 ease-in'
-                    : 'animate-in fade-in slide-in-from-top-2 duration-150 ease-out'}
+                    ? 'animate-out fade-out slide-out-to-bottom-2 fill-mode-forwards duration-150 ease-in'
+                    : 'animate-in fade-in slide-in-from-bottom-2 duration-150 ease-out'}
             `}>
                 <span>{children}</span>
                 {action && (

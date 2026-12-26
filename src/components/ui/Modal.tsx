@@ -28,8 +28,17 @@ const Modal: FC<ModalProps> = ({ open, title, onClose, children }) => {
     };
   }, [open]);
 
+  // Escape closes even when focus left an unmounted control inside the modal
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Escape") onClose?.();
     if (e.key !== "Tab" || !box.current) return;
     // Tab goes around inside
     const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
@@ -48,7 +57,7 @@ const Modal: FC<ModalProps> = ({ open, title, onClose, children }) => {
     <div
       className={`${
         open ? "flex animate-in fade-in duration-150" : "hidden"
-      } fixed inset-0 z-[45] items-start justify-center overflow-y-auto bg-black/40 p-4 pt-20`}
+      } fixed inset-0 z-[45] items-start justify-center overflow-y-auto bg-black/40 p-4 py-12`}
       onKeyDown={handleKeyDown}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose?.();

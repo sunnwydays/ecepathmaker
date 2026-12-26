@@ -109,6 +109,16 @@ describe('SavedPlans', () => {
         expect(screen.queryByText('Second')).not.toBeInTheDocument();
     });
 
+    it('keeps the existing name when replacing a slot with no name typed', () => {
+        loadText(planA);
+        save(1, 'First');
+        loadText(planB);
+        save(1);
+        expect(screen.getByText('First')).toBeInTheDocument();
+        expect(screen.getByText('Saved as “First”')).toBeInTheDocument();
+        expect(stored('savedLayouts')[0].str).toContain('ECE344');
+    });
+
     it('loads a saved slot', () => {
         loadText(planA);
         save(3, 'Mine');

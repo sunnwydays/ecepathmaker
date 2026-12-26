@@ -22,13 +22,14 @@ const GridToggle: FC<GridToggleProps> = ({ label, hint, message, testId, on, fil
       role="switch"
       aria-checked={on}
       aria-disabled={filled}
+      title={filled ? message : hint}
       onClick={() => filled ? notify({ message }) : toggle()}
       data-testid={testId}
       className={`mb-4 flex items-center gap-2 font-medium dark:text-gray-50 ${
         filled ? "opacity-50 cursor-not-allowed saturate-50" : ""
       }`}
     >
-      <span title={hint}>{label}</span>
+      <span>{label}</span>
       <span
         className={`relative inline-block h-6 w-11 rounded-full transition-colors ${
           on ? "bg-green2" : "bg-neutral3 dark:bg-gray-500"
