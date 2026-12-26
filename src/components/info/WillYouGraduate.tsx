@@ -9,6 +9,7 @@ import {
 import { ClickableTooltip } from "../../utils/componentImports";
 import { useDarkMode } from "../../utils/utilImports";
 import { FilterState } from "../../types/types";
+import { filtersFor } from "../../requirements/findFilters";
 import { GridProblem } from "../../utils/gridProblems";
 import { groupHints, groupText } from "../../utils/planner/buildPrompt";
 import { panelEdge, textLink } from "../../styles/ui";
@@ -21,41 +22,6 @@ interface WillYouGraduateProps {
   // Filters the course list down to what can meet a requirement
   onFind?: (filters: Partial<FilterState>) => void;
 }
-
-// The filters that show courses for an unmet requirement
-const filtersFor = (
-  id: string,
-  curriculum: Curriculum,
-  { groupCourses }: EvaluationResult
-): Partial<FilterState> | null => {
-  const all = curriculum.groups.map((g) => g.id);
-  const withKernel = all.filter((g) => groupCourses[g].some((c) => c.kernel));
-  const byArea = curriculum.designation.type === "derived";
-  switch (id) {
-    case "cs":
-      return { isCS: true };
-    case "hss":
-      return { isHSS: true };
-    case "sciMath":
-      return { isSciMath: true };
-    case "economics":
-      return { searchTerm: "ECE472" };
-    case "capstone":
-      return { searchTerm: "capstone" };
-    case "breadth":
-      // Each kernel has to come from a new area
-      return {
-        isKernel: true,
-        streams: byArea ? all.filter((g) => !withKernel.includes(g)) : [],
-      };
-    case "depth":
-      return { streams: byArea && withKernel.length ? withKernel : all };
-    case "techElectives":
-      return { streams: all };
-    default:
-      return null;
-  }
-};
 
 const DESIGNATION_TEXT: Record<Designation, string> = {
   CE: "CE 🖥",
