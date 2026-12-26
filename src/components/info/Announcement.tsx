@@ -1,4 +1,5 @@
 import { FC, ReactNode, useEffect, useState } from "react";
+import { fillGreen, fillRed } from "../../styles/ui";
 
 interface AnnouncementProps {
     children: ReactNode;
@@ -39,8 +40,7 @@ const Announcement: FC<AnnouncementProps> = ({
             <div className={`
                 min-w-64 w-max max-w-[min(28rem,90vw)]
                 px-4 py-2
-                text-white
-                ${success ? 'bg-green2' : 'bg-comp2'}
+                ${success ? fillGreen : fillRed}
                 rounded-lg shadow-md
                 text-center
                 flex items-center justify-center gap-3

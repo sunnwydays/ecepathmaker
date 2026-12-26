@@ -135,7 +135,7 @@ const FAQ: FC = () => {
                 dark:from-green4/70 dark:via-slate-700 dark:to-slate-700
                 border border-neutral2 dark:border-gray-600
             ">
-                <p className="text-sm font-semibold uppercase tracking-wider text-green3 dark:text-green1">
+                <p className="text-sm font-semibold uppercase tracking-wider text-green4 dark:text-green1">
                     Help centre
                 </p>
                 <h1 className="mt-2 text-3xl font-bold">Frequently asked questions</h1>
@@ -220,7 +220,7 @@ const FAQ: FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setOpenIds(allOpen ? new Set() : new Set(allIds))}
-                                className="mt-4 hidden px-3 text-sm text-green3 hover:underline dark:text-green1 lg:block"
+                                className="mt-4 hidden px-3 text-sm text-green4 hover:underline dark:text-green1 lg:block"
                             >
                                 {allOpen ? 'Collapse all' : 'Expand all'}
                             </button>
@@ -272,7 +272,7 @@ const FAQ: FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setQuery('')}
-                                className="mt-2 text-sm text-green3 hover:underline dark:text-green1"
+                                className="mt-2 text-sm text-green4 hover:underline dark:text-green1"
                             >
                                 Clear search
                             </button>
@@ -307,7 +307,7 @@ const FAQ: FC = () => {
             <button
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className={`
-                    fixed bottom-8 right-8 bg-green2 text-white
+                    fixed bottom-8 right-8 bg-green4 text-white
                     shadow-lg rounded-full size-12
                     flex items-center justify-center
                     hover:bg-green3 transition-[opacity,visibility,background-color] duration-200 ease-out

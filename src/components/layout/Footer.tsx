@@ -5,7 +5,7 @@ import { db, auth } from '../../firebase/firebase';
 import { eyebrow } from '../../styles/ui';
 import { useArmed } from '../../utils/useArmed';
 
-const footerLink = "hover:text-green3 hover:underline dark:hover:text-green1";
+const footerLink = "hover:text-green4 hover:underline dark:hover:text-green1";
 
 const Footer: FC<{ wide?: boolean; fluid?: boolean }> = ({ wide = false, fluid = false }) => {
     const { pathname } = useLocation();
@@ -106,7 +106,7 @@ const Footer: FC<{ wide?: boolean; fluid?: boolean }> = ({ wide = false, fluid =
                         <button
                             onClick={resetChanges}
                             onBlur={disarm}
-                            className={armed ? "font-medium text-comp3 dark:text-comp1" : footerLink}
+                            className={armed ? "font-medium text-comp4 dark:text-comp1" : footerLink}
                         >
                             {armed ? "Sure?" : "Reset all changes"}
                         </button>

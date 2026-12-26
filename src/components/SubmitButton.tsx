@@ -9,17 +9,14 @@ const SubmitButton: FC<SubmitButtonProps & { variant?: 'primary' | 'danger' }> =
   testId,
   variant = 'primary'
 }) => {
-  const variants = {
-    primary: `${buttonPrimary} disabled:hover:bg-green2 dark:disabled:hover:bg-green3`,
-    danger: `${buttonDanger} disabled:hover:bg-comp2 dark:disabled:hover:bg-comp3`
-  };
+  const variants = { primary: buttonPrimary, danger: buttonDanger };
 
   return (
     <button
       type="submit"
       className={`
         whitespace-nowrap
-        disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100
+        disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100
         ${variants[variant]}
         ${additionalStyles ?? ""}
       `}

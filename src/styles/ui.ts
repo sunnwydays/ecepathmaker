@@ -7,17 +7,22 @@ export const input =
   "dark:border-gray-500 dark:bg-gray-800 dark:text-gray-50 dark:placeholder-gray-400 " +
   "focus:outline-none focus:ring-2 focus:ring-green2";
 
+// White text needs the darkest green and red to be readable. The dark green
+// would sink into a dark panel, so there the light green carries dark text.
+/** Green fill with readable text */
+export const fillGreen = "bg-green4 text-white dark:bg-green2 dark:text-gray-900";
+/** Red fill with readable text */
+export const fillRed = "bg-comp4 text-white";
+
+const filledButton =
+  "rounded-lg px-4 py-2 text-sm font-medium hover:brightness-90 " +
+  "transition-[filter,transform] duration-200 ease-out active:scale-95";
+
 /** Filled destructive button */
-export const buttonDanger =
-  "rounded-lg bg-comp2 px-4 py-2 text-sm font-medium text-white " +
-  "hover:bg-comp3 dark:bg-comp3 dark:hover:bg-comp4 " +
-  "transition-[background-color,transform] duration-200 ease-out active:scale-95";
+export const buttonDanger = `${filledButton} ${fillRed}`;
 
 /** Filled button */
-export const buttonPrimary =
-  "rounded-lg bg-green2 px-4 py-2 text-sm font-medium text-white " +
-  "hover:bg-green3 dark:bg-green3 dark:hover:bg-green4 " +
-  "transition-[background-color,transform] duration-200 ease-out active:scale-95";
+export const buttonPrimary = `${filledButton} ${fillGreen}`;
 
 /** Outlined button */
 export const buttonSecondary =
@@ -37,7 +42,10 @@ export const eyebrow =
   "text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400";
 
 /** Text link */
-export const textLink = "text-green3 hover:underline dark:text-green1";
+export const textLink = "text-green4 hover:underline dark:text-green1";
+
+/** What went wrong, next to a field */
+export const textError = "text-sm text-comp4 dark:text-comp1";
 
 /** Dashed box for "nothing here" */
 export const emptyState =
