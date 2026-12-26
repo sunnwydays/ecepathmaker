@@ -97,7 +97,7 @@ describe('what a signed-in user finds on another device', () => {
         openDevice('/?view=magellan');
         await signIn();
         fireEvent.click(screen.getByText('Planner grid'));
-        fireEvent.click(screen.getByText('Magellan view'));
+        fireEvent.click(screen.getByText('Enter in Magellan'));
         expect(localStorage.getItem('magellanYears')).not.toBeNull();
         expect(mockCloud.user).not.toHaveProperty('magellanYears');
     });

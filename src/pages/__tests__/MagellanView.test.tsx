@@ -28,7 +28,7 @@ describe('Magellan view', () => {
     it('is off by default, and the toggle switches both ways', () => {
         renderMaker();
         expect(screen.queryByTestId('magellan-view')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByText('Magellan view'));
+        fireEvent.click(screen.getByText('Enter in Magellan'));
         expect(screen.getByTestId('magellan-view')).toBeInTheDocument();
         expect(screen.getByTestId('grid').closest('.hidden')).not.toBeNull();
         fireEvent.click(screen.getByText('Planner grid'));
@@ -65,7 +65,7 @@ describe('Magellan view', () => {
         fireEvent.change(screen.getByTestId('fourth-year'), { target: { value: '2029' } });
         expect(grid).toHaveTextContent('3F · 20279');
         expect(grid).toHaveTextContent('4S · 20301');
-        fireEvent.click(screen.getByText('Magellan view'));
+        fireEvent.click(screen.getByText('Enter in Magellan'));
         expect(sessionKey()).toContain('4S20301');
     });
 

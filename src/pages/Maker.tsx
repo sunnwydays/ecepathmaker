@@ -20,7 +20,7 @@ const GUIDE_KEY = "hideGuide";
 
 const VIEWS = [
   { id: "grid", label: "Planner grid" },
-  { id: "magellan", label: "Magellan view" },
+  { id: "magellan", label: "Enter in Magellan" },
 ] as const;
 
 const Maker = () => {

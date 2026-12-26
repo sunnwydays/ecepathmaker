@@ -28,7 +28,7 @@ describe('importing from Magellan', () => {
         expect(within(grid()).getByText('ECE552')).toBeInTheDocument();
         expect(grid()).toHaveTextContent('3F · 20269');
         expect(grid()).toHaveTextContent('4S · 20281');
-        fireEvent.click(screen.getByText('Magellan view'));
+        fireEvent.click(screen.getByText('Enter in Magellan'));
         expect(screen.getByTestId('entered-progress')).toHaveTextContent('All entered');
     });
 
