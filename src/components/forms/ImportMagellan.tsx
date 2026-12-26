@@ -4,7 +4,7 @@ import { buttonPrimary, buttonSecondary, iconButton, input, panel, textError } f
 import { CourseList, CoursesOnGrid } from "../../types/types";
 import { hasFifthYear } from "../../utils/emptyGrid";
 import { importMagellan } from "../../utils/importMagellan";
-import { sessionLabel, toSession, yearsFor } from "../../utils/magellan";
+import { sessionLabel, SHOW_KEY, toSession, yearsFor } from "../../utils/magellan";
 import { useLayoutContext } from "../layout/Layout";
 
 type Result =
@@ -67,6 +67,8 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
     };
     setMagellanYears((prev) => ({ ...prev, [kind]: imported.years }));
     setMagellanEntered(imported.entered);
+    // So the Magellan view opens on what is left to do
+    localStorage.removeItem(SHOW_KEY);
     load(imported);
     setText("");
     setResult({

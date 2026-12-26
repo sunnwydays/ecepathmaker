@@ -171,11 +171,13 @@ describe('ticking courses off in the Magellan view', () => {
         cleanup();
         renderMaker('/?view=magellan');
         expect(screen.getByTestId('entered-progress')).toHaveTextContent('All entered');
+        expect(screen.getByText(/Magellan matches your plan/)).toBeInTheDocument();
 
         cleanup();
         startWith({ '4F.1': 'ECE302' });
         renderMaker('/?view=magellan');
         expect(screen.getByTestId('entered-progress')).toHaveTextContent('0 of 1 entered');
+        expect(rows()[0].closest('li')).toHaveTextContent('was 20279');
     });
 
     it('lists what to fix before entering the plan', () => {

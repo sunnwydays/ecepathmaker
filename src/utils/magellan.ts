@@ -82,6 +82,9 @@ export const readEntered = (): Entered => readJson(ENTERED_KEY) ?? {};
 export const storeEntered = (entered: Entered) =>
   localStorage.setItem(ENTERED_KEY, JSON.stringify(entered));
 
+/** Which courses the Magellan view shows, once the user has picked */
+export const SHOW_KEY = "magellanShow";
+
 /**
  * What differs between the courses to enter and what Magellan has: courses
  * entered for another session (with the one Magellan has), and courses entered

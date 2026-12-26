@@ -27,6 +27,7 @@ import {
   storeYears,
   plannedInArea,
   sessionLabel,
+  SHOW_KEY,
   toSession,
   TypedCourse,
 } from "../../utils/magellan";
@@ -41,10 +42,10 @@ import { useStudyYears } from "../../utils/useStudyYears";
 
 const MAGELLAN_URL = "https://magellan.ece.toronto.edu";
 
-const SHOW_KEY = "magellanShow";
 const SHOW = [
   { id: "all", label: "All courses" },
   { id: "mine", label: "Only mine" },
+  { id: "left", label: "Left to do" },
 ] as const;
 type Show = (typeof SHOW)[number]["id"];
 
@@ -228,9 +229,11 @@ const PlannedRows: FC<{ courses: AreaCourse[] }> = ({ courses }) => (
 const TypedRows: FC<{
   courses: TypedCourse[];
   boxes: number;
+  // Courses Magellan has no box for
+  noBox: TypedCourse[];
   // Leaves out the boxes with nothing to type in
   onlyMine: boolean;
-}> = ({ courses, boxes, onlyMine }) => {
+}> = ({ courses, boxes, noBox, onlyMine }) => {
   const notify = useNotify();
   const [copied, setCopied] = useState("");
   useEffect(() => {
@@ -282,7 +285,7 @@ const TypedRows: FC<{
                   ? `${course.code} is a placeholder: pick a real course`
                   : course.name}
                 <Was code={course.code} />
-                {i >= boxes && (
+                {noBox.includes(course) && (
                   <strong className="text-comp3 dark:text-comp1">
                     {" "}
                     (no box left for this one in Magellan)
@@ -305,7 +308,7 @@ const typedSections = [
 
 // A read-only copy of Magellan's "Edit Profile" page with the plan filled in,
 // to keep next to the real one while entering it there. "Only mine" drops
-// everything that needs no input.
+// everything that needs no input, and "Left to do" also what is ticked off.
 const MagellanView: FC = () => {
   // It has to fit next to the real Magellan in half a window
   useFluidPage();
@@ -325,18 +328,25 @@ const MagellanView: FC = () => {
     storeYears({ [extended ? "extended" : "usual"]: years });
   }, [extended, years]);
 
-  const [show, setShow] = useState<Show>(() =>
-    localStorage.getItem(SHOW_KEY) === "mine" ? "mine" : "all"
-  );
-  useEffect(() => {
-    localStorage.setItem(SHOW_KEY, show);
-  }, [show]);
-  const onlyMine = show === "mine";
+  // What was picked before. Otherwise someone who has entered courses already
+  // is here for the rest.
+  const [show, setShow] = useState<Show>(() => {
+    const stored = SHOW.find(({ id }) => id === localStorage.getItem(SHOW_KEY));
+    return stored?.id ?? (Object.keys(entered).length ? "left" : "all");
+  });
+  const onlyMine = show !== "all";
 
   const notify = useNotify();
   // The courses ticked since the view was opened, each with what Magellan had
   // before (nothing for a new one), so a misclick can be undone. Their rows stay.
   const [touched, setTouched] = useState<Record<string, string | undefined>>({});
+
+  const pickShow = (next: Show) => {
+    if (next === show) return;
+    localStorage.setItem(SHOW_KEY, next);
+    setShow(next);
+    setTouched({});
+  };
 
   /** Ticks a session as entered, or takes the tick back */
   const toggle = (code: string, session: string) => {
@@ -429,6 +439,21 @@ const MagellanView: FC = () => {
   ].sort((a, b) => a.code.localeCompare(b.code));
   const allEntered = done === toEnter.length && !removed.length;
 
+  // "Left to do" drops what is ticked, but not what was ticked just now
+  const shown = (code: string, session: string) =>
+    show !== "left" || entered[code] !== session || code in touched;
+  const sessions = Object.fromEntries(
+    Object.entries(form.sessions).filter(([code, session]) => shown(code, session))
+  );
+  const economics =
+    form.economics && shown("ECE472", form.economics) ? form.economics : undefined;
+  const capstone =
+    form.capstone && shown(form.capstone.code, form.capstone.session)
+      ? form.capstone
+      : undefined;
+  const nothingLeft =
+    show === "left" && !takeOff.length && !toEnter.some(([code, session]) => shown(code, session));
+
   return (
     <EnteredContext.Provider value={{ entered, moved, toggle }}>
     <div className="dark:text-gray-50" data-testid="magellan-view">
@@ -503,7 +528,7 @@ const MagellanView: FC = () => {
         Courses in your XX row are left out.
       </p>
       <div className="sticky top-14 z-30 -mx-2 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 bg-white px-2 py-2 dark:bg-gray-700 [&>[role=group]]:mb-0">
-        <ViewToggle label="Courses to show" options={SHOW} value={show} onChange={setShow} />
+        <ViewToggle label="Courses to show" options={SHOW} value={show} onChange={pickShow} />
         {!nothingPlanned && (
           <div className="flex items-center gap-3 text-sm" data-testid="entered-progress">
             <span aria-hidden className="h-2 w-40 overflow-hidden rounded-full bg-neutral2 dark:bg-gray-500">
@@ -536,6 +561,13 @@ const MagellanView: FC = () => {
           </p>
         )}
 
+        {!nothingPlanned && nothingLeft && (
+          <p className={`${emptyState} mt-6`}>
+            🎉 Magellan matches your plan. If you have not yet, press Evaluate and Save
+            Profile there.
+          </p>
+        )}
+
         {!nothingPlanned && takeOff.length > 0 && (
           <Section title="Take off in Magellan">
             <p className="mt-2 text-sm">
@@ -556,7 +588,7 @@ const MagellanView: FC = () => {
         )}
 
         {magellanAreas.map((area) => {
-          const rows = plannedInArea(area, form.sessions);
+          const rows = plannedInArea(area, sessions);
           if (onlyMine && !rows.length) return null;
           return (
             <Section key={area.title} title={area.title}>
@@ -564,19 +596,19 @@ const MagellanView: FC = () => {
                 <PlannedRows courses={rows} />
               ) : (
                 <div className="mt-1 grid sm:grid-cols-2 grid-cols-1 gap-x-4">
-                  <Column area={area} term="F" sessions={form.sessions} />
-                  <Column area={area} term="S" sessions={form.sessions} />
+                  <Column area={area} term="F" sessions={sessions} />
+                  <Column area={area} term="S" sessions={sessions} />
                 </div>
               )}
             </Section>
           );
         })}
 
-        {(!onlyMine || form.economics) && (
+        {(!onlyMine || economics) && (
           <Section title="Engineering Economics (ECE472)">
             <div className="mt-2">
-              {onlyMine && form.economics ? (
-                <LabelledSession value={form.economics} code="ECE472" />
+              {onlyMine && economics ? (
+                <LabelledSession value={economics} code="ECE472" />
               ) : (
                 <Session value={form.economics} code="ECE472" />
               )}
@@ -585,14 +617,14 @@ const MagellanView: FC = () => {
           </Section>
         )}
 
-        {(!onlyMine || form.capstone) && (
+        {(!onlyMine || capstone) && (
           <Section title="Capstone Course">
-            {onlyMine && form.capstone ? (
+            {onlyMine && capstone ? (
               <div className="mt-2 flex items-center gap-2">
-                <LabelledSession value={form.capstone.session} code={form.capstone.code} />
+                <LabelledSession value={capstone.session} code={capstone.code} />
                 <span className={`px-1 font-semibold ${CODE}`}>
-                  {form.capstone.code}Y1
-                  <Was code={form.capstone.code} />
+                  {capstone.code}Y1
+                  <Was code={capstone.code} />
                 </span>
               </div>
             ) : (
@@ -613,18 +645,20 @@ const MagellanView: FC = () => {
           </Section>
         )}
 
-        {typedSections.map(
-          ({ title, id }) =>
-            (!onlyMine || form[id].length > 0) && (
-              <Section key={id} title={title}>
-                <TypedRows
-                  courses={form[id]}
-                  boxes={BOXES[id]}
-                  onlyMine={onlyMine}
-                />
-              </Section>
-            )
-        )}
+        {typedSections.map(({ title, id }) => {
+          const rows = form[id].filter((c) => shown(c.code, c.session));
+          if (onlyMine && !rows.length) return null;
+          return (
+            <Section key={id} title={title}>
+              <TypedRows
+                courses={rows}
+                boxes={BOXES[id]}
+                noBox={form[id].slice(BOXES[id])}
+                onlyMine={onlyMine}
+              />
+            </Section>
+          );
+        })}
       </div>
     </div>
     </EnteredContext.Provider>

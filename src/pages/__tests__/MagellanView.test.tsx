@@ -103,6 +103,11 @@ describe('Magellan view', () => {
         expect(section(/^Area 1/)).toBeInTheDocument();
     });
 
+    it('opens on all courses when nothing is entered yet', () => {
+        renderMaker('/?view=magellan');
+        expect(screen.getByRole('button', { name: 'All courses' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
     it('says so when there is nothing to enter', () => {
         localStorage.setItem('coursesOnGrid', JSON.stringify({ ...emptyGrid, 'XX.1': 'HPS120' }));
         localStorage.setItem('magellanShow', 'mine');
@@ -146,6 +151,7 @@ describe('what changed since it was entered', () => {
         renderMaker('/?view=magellan');
         fireEvent.click(screen.getByText('All courses'));
     };
+    const option = (name: string) => screen.getByRole('button', { name });
     const slotOf = (grid: Record<string, string>, code: string) =>
         Object.keys(grid).find((slot) => grid[slot] === code)!;
 
@@ -183,6 +189,43 @@ describe('what changed since it was entered', () => {
         });
         expect(within(section(/^Take off/)).getAllByRole('listitem')).toHaveLength(1);
         expect(section(/^Take off/)).toHaveTextContent('ECE496Y1');
+    });
+
+    it('opens on what is left once something is entered, until another is picked', () => {
+        localStorage.setItem('magellanShow', 'mine');
+        importThenChange(() => {});
+        cleanup();
+        // The import forgot the earlier choice, and "All courses" was picked since
+        renderMaker('/?view=magellan');
+        expect(option('All courses')).toHaveAttribute('aria-pressed', 'true');
+        cleanup();
+        localStorage.removeItem('magellanShow');
+        renderMaker('/?view=magellan');
+        expect(option('Left to do')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText(/Magellan matches your plan/)).toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Area 4/, { selector: 'section' })).not.toBeInTheDocument();
+        expect(localStorage.getItem('magellanShow')).toBeNull();
+    });
+
+    it('keeps a row ticked in "Left to do" until the option changes', () => {
+        importThenChange((grid) => {
+            grid['4S.6'] = grid[slotOf(grid, 'ECE421')];
+            grid[slotOf(grid, 'ECE421')] = '';
+            grid[slotOf(grid, 'ECE568')] = '';
+        });
+        fireEvent.click(option('Left to do'));
+        expect(within(section(/^Area 4/)).getAllByRole('listitem')).toHaveLength(1);
+        expect(screen.queryByLabelText(/^Area 1/, { selector: 'section' })).not.toBeInTheDocument();
+        tick('ECE421');
+        fireEvent.click(takeOff('ECE568'));
+        expect(section(/^Area 4/)).toHaveTextContent('ECE421');
+        expect(takeOff('ECE568')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryByText(/Magellan matches your plan/)).not.toBeInTheDocument();
+        fireEvent.click(option('Only mine'));
+        fireEvent.click(option('Left to do'));
+        expect(screen.queryByLabelText(/^Area 4/, { selector: 'section' })).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Take off/, { selector: 'section' })).not.toBeInTheDocument();
+        expect(screen.getByText(/Magellan matches your plan/)).toBeInTheDocument();
     });
 
     it('can undo unticking everything', () => {
