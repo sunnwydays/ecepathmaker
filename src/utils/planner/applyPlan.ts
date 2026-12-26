@@ -8,7 +8,7 @@ import {
 import { addDependencies } from "../addDependencies";
 import { getValidYearTerms } from "../getValidYearTerms";
 import { PLAN_TERMS, PlanTerms } from "./parsePlan";
-import { FIFTH_TERMS, SLOTS, withFifthYear } from "../emptyGrid";
+import { FIFTH_TERMS, SLOTS, usedFromGrid, withFifthYear } from "../emptyGrid";
 
 export interface ApplyPlanResult {
   coursesOnGrid: CoursesOnGrid;
@@ -86,20 +86,10 @@ export const applyPlan = ({
     });
   });
 
-  const buildUsed = () => {
-    const used: CoursesUsed = {};
-    Object.keys(courses).forEach((code) => (used[code] = ""));
-    (Object.keys(grid) as GridPositionBase[]).forEach((position) => {
-      const code = grid[position];
-      if (code && courses[code]) used[code] = position;
-    });
-    return used;
-  };
-
   // The same prerequisite check the Maker uses to grey out a card. A course
   // that fails it is removed, which can break a course that needs it, so repeat
   while (!keepInvalid) {
-    const used = buildUsed();
+    const used = usedFromGrid(courses, grid);
     const bad: [GridPositionBase, string][] = [];
     PLAN_TERMS.forEach((term) => {
       if (!plan[term] || term === "XX") return;
@@ -125,7 +115,7 @@ export const applyPlan = ({
     });
   }
 
-  const coursesUsed = buildUsed();
+  const coursesUsed = usedFromGrid(courses, grid);
   const dependencies = new Map<UniqueIdentifier, Set<UniqueIdentifier>>();
   (Object.keys(grid) as GridPositionBase[]).forEach((position) => {
     const code = grid[position];

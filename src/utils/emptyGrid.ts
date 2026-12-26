@@ -1,4 +1,4 @@
-import { CoursesOnGrid, StudyTerm } from "../types/types";
+import { CourseList, CoursesOnGrid, CoursesUsed, GridPositionBase, StudyTerm } from "../types/types";
 
 const STANDARD_TERMS = ["3F", "3S", "4F", "4S"] as const;
 export const FIFTH_TERMS = ["5F", "5S"] as const;
@@ -46,6 +46,17 @@ export const restoreGrid = (saved: CoursesOnGrid): CoursesOnGrid => ({
   ...(hasFifthYear(saved) ? withFifthYear(emptyGrid) : emptyGrid),
   ...saved,
 });
+
+/** Where each course is: "" for the ones that are not on the grid */
+export const usedFromGrid = (courses: CourseList, grid: CoursesOnGrid): CoursesUsed => {
+  const used: CoursesUsed = {};
+  Object.keys(courses).forEach((code) => (used[code] = ""));
+  (Object.keys(grid) as GridPositionBase[]).forEach((position) => {
+    const code = grid[position];
+    if (code && courses[code]) used[code] = position;
+  });
+  return used;
+};
 
 export const sixthFilled = (grid: CoursesOnGrid) =>
   EXTENDED_LAYOUT_TERMS.some((term) => grid[`${term}.6`]);
