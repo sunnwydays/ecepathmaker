@@ -33,6 +33,11 @@ export interface MagellanProfile {
 const TOKEN = /(?:^|\D)(20\d{2}[159])(?!\d)|([A-Z]{3}\d{3})[HY]\d\s+[FSY](?![A-Za-z])/g;
 const CODE = /([A-Z]{3}\d{3})[HY]\d(?:\s*\((\w+)\))?/g;
 
+// Core courses under another code: the summer and fall calculus that stand in
+// for MAT186 and MAT187 (Magellan shows APS162 as APS062), and each
+// department's pass/fail first-year seminar.
+const CORE_VARIANT = /^(APS(062|162|163)|(APS|CHE|CIV|ECE|MIE|MIN|MSE)191)$/;
+
 /** The part of the text between two headings, or "" without the first one */
 const section = (text: string, start: string, end: string) => {
   const from = text.indexOf(start);
@@ -46,7 +51,7 @@ const section = (text: string, start: string, end: string) => {
 const readName = (text: string) =>
   (text.trim().split(/[\r\n\t]/)[0] ?? "").replace(/%%|\$\$|@@/g, " ").trim();
 
-/** Reads the text of Magellan's View Profile page, copied as a whole. */
+/** Reads Magellan's View Profile page, copied as a whole or only the course list. */
 export const parseMagellanProfile = (text: string): MagellanProfile => {
   const list =
     section(text, "Course List", "Graduation Requirements") ||
@@ -112,7 +117,8 @@ export const importMagellan = (
 ): MagellanImport | null => {
   const profile = parseMagellanProfile(text);
   const listed = profile.courses.filter(({ code }) => !isPey(code));
-  const isCore = (code: string) => profile.core.has(code) && !mockCourses[code];
+  const isCore = (code: string) =>
+    (profile.core.has(code) || CORE_VARIANT.test(code)) && !mockCourses[code];
 
   const balance = new Map<number, number>();
   for (const { code, session } of listed) {
@@ -179,7 +185,7 @@ export const importMagellan = (
     seen.add(code);
 
     if (!known(course, index >= 0)) {
-      notes.push(`${code} (${describe(session)}) was left out: Magellan does not count it toward the degree`);
+      notes.push(`${code} (${describe(session)}) is not in the course list, so it was left out. If it counts toward your degree, add it as a custom course`);
     } else if (isSummer(session) && index >= 0) {
       summer.push([term, code]);
       notes.push(`${code} is a ${describe(session)} course. The grid has no summer, so it is in ${term}`);

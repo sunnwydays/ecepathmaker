@@ -79,6 +79,22 @@ describe("importMagellan", () => {
     expect(result!.warnings).toEqual([expect.stringContaining("ECE231")]);
   });
 
+  it("knows the core courses when only the course list is pasted", () => {
+    const [, courseList] = /Session\n([^]*)Graduation Requirements/.exec(magellanProfile)!;
+    const result = run(courseList.replace("20241\t", "20241\tAPS191H1 S\nIntroduction to Engineering\t"));
+    expect(result!.placed).toBe(20);
+    expect(result!.years).toEqual({ third: 2026, fourth: 2027 });
+    expect(result!.warnings).toEqual([expect.stringContaining("XYZ321")]);
+  });
+
+  it("says when it leaves out a first-year course it does not know", () => {
+    const result = run(
+      list("20239\tMAT188H1 F", "A", "MAT186H1 F", "B", "XYZ100H1 F", "C", "20269\tECE302H1 F", "D")
+    );
+    expect(result!.placed).toBe(1);
+    expect(result!.warnings).toEqual([expect.stringContaining("XYZ100 (Fall 2023)")]);
+  });
+
   it("finds nothing in other text", () => {
     expect(run("")).toBeNull();
     expect(run("I want to take ECE302 in 2026")).toBeNull();

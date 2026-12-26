@@ -105,8 +105,9 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <label htmlFor="magellan-text" className="text-sm">
-            On Magellan, open <b className="font-semibold">View Profile</b>, select the whole page
-            (Ctrl+A), copy it (Ctrl+C) and paste it here. It replaces the courses on your grid.
+            On Magellan, open <b className="font-semibold">View Profile</b> and select the{" "}
+            <b className="font-semibold">Course List</b>, or press Ctrl+A for the whole page. Copy
+            it and paste it here. It replaces the courses on your grid.
           </label>
           <textarea
             id="magellan-text"
@@ -133,7 +134,7 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>
           {result === "nothing" && (
             <p role="status" className="text-sm text-comp3 dark:text-comp1">
-              No courses found. Copy the whole View Profile page, including the Course List.
+              No courses found. Copy the Course List on the View Profile page, including the session numbers (like 20269).
             </p>
           )}
         </form>
