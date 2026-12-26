@@ -1,33 +1,8 @@
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db } from "./firebase";
-import { CourseCardPropsWithoutCode, CourseList, CoursesOnGrid, CoursesUsed, savedLayout } from "../types/types"
+import { CourseCardPropsWithoutCode, CourseList } from "../types/types"
 import { UniqueIdentifier } from "@dnd-kit/core";
-import { Entered, SavedYears } from "../utils/magellan";
-
-// ========== HELPERS ==========
-
-// Save generic data for a user (merge keeps other fields intact)
-async function saveUserData(uid: string, key: string, value: unknown) {
-  await setDoc(
-    doc(db, "users", uid),
-    { [key]: value },
-    { merge: true }
-  );
-}
-
-// Replaces the whole value: a merge would keep the keys that were removed
-async function replaceUserData(uid: string, key: string, value: unknown) {
-  await setDoc(doc(db, "users", uid), { [key]: value }, { mergeFields: [key] });
-}
-
-async function loadUserData<T>(uid: string, key: string, fallback: T): Promise<T> {
-  const ref = doc(db, "users", uid);
-  const snap = await getDoc(ref);
-  if (snap.exists()) {
-    return (snap.data()[key] as T) ?? fallback;
-  }
-  return fallback;
-}
+import type { Account, Plan } from "../utils/accountSync";
 
 // ========== SERIALIZE FOR FIRESTORE ==========
 
@@ -101,89 +76,34 @@ function deserializeDependencies(
 
 // ========== DATA SAVE AND LOAD ==========
 
-export async function saveCourses(uid: string, courses: CourseList) {
-  return saveUserData(uid, "courses", serializeCourses(courses));
-}
-export async function loadCourses(uid: string): Promise<CourseList> {
-  const raw = await loadUserData<Record<string, SerializedCourseCard>>(uid, "courses", {});
-  return deserializeCourses(raw);
-}
-
-export async function saveCoursesUsed(uid: string, coursesUsed: CoursesUsed) {
-  return saveUserData(uid, "coursesUsed", coursesUsed);
-}
-export async function loadCoursesUsed(uid: string) {
-  return loadUserData<CoursesUsed>(uid, "coursesUsed", {});
-}
-
-export async function saveCoursesOnGrid(uid: string, grid: CoursesOnGrid) {
-  // Replace the whole grid so removing Year 5 also removes its saved slots.
-  return replaceUserData(uid, "coursesOnGrid", grid);
-}
-export async function loadCoursesOnGrid(uid: string) {
-  return loadUserData<CoursesOnGrid>(uid, "coursesOnGrid", {} as CoursesOnGrid);
+/** The whole user document, or null when there is none */
+export async function loadAccount(uid: string): Promise<Account | null> {
+  const snap = await getDoc(doc(db, "users", uid));
+  if (!snap.exists()) return null;
+  const { curriculum, courses, dependencies, updatedAt, ...rest } = snap.data();
+  return {
+    ...rest,
+    ...(curriculum && { curriculumId: curriculum }),
+    ...(courses && Object.keys(courses).length && { courses: deserializeCourses(courses) }),
+    ...(dependencies && { dependencies: deserializeDependencies(dependencies) }),
+    updatedAt: updatedAt ?? 0,
+  };
 }
 
-export async function saveDependencies(
-  uid: string,
-  deps: Map<UniqueIdentifier, Set<UniqueIdentifier>>
-) {
-  return saveUserData(uid, "dependencies", serializeDependencies(deps));
-}
-export async function loadDependencies(uid: string) {
-  const raw = await loadUserData(uid, "dependencies", {});
-  return deserializeDependencies(raw);
-}
-
-export async function saveLayouts(uid: string, layouts: savedLayout[]) {
-  return saveUserData(uid, "savedLayouts", layouts);
-}
-export async function loadLayouts(uid: string) {
-  return loadUserData<savedLayout[]>(uid, "savedLayouts", []);
+/** Writes the given fields. Each is replaced as a whole: a merge would bring deleted courses back. */
+export async function saveAccount(uid: string, changes: Partial<Plan>, updatedAt: number) {
+  const { curriculumId, courses, dependencies, ...rest } = changes;
+  // Firestore rejects undefined, which the course form produces. JSON drops it.
+  const data = JSON.parse(JSON.stringify({
+    ...rest,
+    curriculum: curriculumId,
+    courses: courses && serializeCourses(courses),
+    dependencies: dependencies && serializeDependencies(dependencies),
+    updatedAt,
+  }));
+  await setDoc(doc(db, "users", uid), data, { mergeFields: Object.keys(data) });
 }
 
 export async function saveTheme(uid: string, theme: string) {
-  return saveUserData(uid, "theme", theme);
-}
-export async function loadTheme(uid: string) {
-  return loadUserData(uid, "theme", "");
-}
-
-export async function saveCurriculum(uid: string, curriculumId: string) {
-  return saveUserData(uid, "curriculum", curriculumId);
-}
-export async function loadCurriculum(uid: string) {
-  return loadUserData(uid, "curriculum", "");
-}
-
-export async function saveShowSixth(uid: string, showSixth: boolean) {
-  return saveUserData(uid, "showSixth", showSixth);
-}
-export async function loadShowSixth(uid: string) {
-  return loadUserData<boolean>(uid, "showSixth", false);
-}
-
-export async function saveCoursesVersion(uid: string, version: number) {
-  return saveUserData(uid, "coursesVersion", version);
-}
-export async function loadCoursesVersion(uid: string) {
-  return loadUserData<number>(uid, "coursesVersion", 0);
-}
-
-export async function saveMagellanYears(uid: string, { usual, extended }: SavedYears) {
-  // Firestore rejects undefined
-  return replaceUserData(uid, "magellanYears", {
-    ...(usual && { usual }),
-    ...(extended && { extended }),
-  });
-}
-export async function loadMagellanYears(uid: string) {
-  return loadUserData<SavedYears | null>(uid, "magellanYears", null);
-}
-
-export async function saveMagellanEntered(uid: string, entered: Entered) {
-  return replaceUserData(uid, "magellanEntered", entered);
-}
-export async function loadMagellanEntered(uid: string) {
-  return loadUserData<Entered | null>(uid, "magellanEntered", null);
+  await setDoc(doc(db, "users", uid), { theme }, { merge: true });
 }

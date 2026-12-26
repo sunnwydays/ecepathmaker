@@ -16,10 +16,10 @@ import { emptyGrid, restoreGrid } from "../../utils/emptyGrid";
 import mockCourses from "../../data/mockCourses";
 import { COURSE_DATA_VERSION } from "../../data/courseUpdates";
 import { applyCourseUpdates, refreshDependencies } from "../../utils/applyCourseUpdates";
-import { saveCourses, saveCoursesOnGrid, saveCoursesVersion, saveCoursesUsed, saveCurriculum, saveDependencies, saveShowSixth, saveLayouts, saveMagellanEntered, saveMagellanYears } from "../../firebase/firestore";
-import { auth } from "../../firebase/firebase";
 import { Entered, readEntered, readYears, SavedYears, storeEntered, storeYears } from "../../utils/magellan";
 import { NoticeProvider } from "../info/Notices";
+import PlanConflict from "../PlanConflict";
+import { useAccountSync } from "../../utils/useAccountSync";
 import Seo from "../seo/Seo";
 import { getCurriculum } from "../../requirements/curricula";
 import { Curriculum } from "../../requirements/types";
@@ -120,8 +120,6 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
   const [courses, setCourses] = useState<CourseList>(initial.courses);
   useEffect(() => {
     localStorage.setItem("courses", JSON.stringify(courses));
-    const user = auth.currentUser;
-    if (user) saveCourses(user.uid, courses);
   }, [courses]);
 
   // coursesUsed
@@ -130,8 +128,6 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
   );
   useEffect(() => {
     localStorage.setItem("coursesUsed", JSON.stringify(coursesUsed));
-    const user = auth.currentUser;
-    if (user) saveCoursesUsed(user.uid, coursesUsed);
   }, [coursesUsed]);
 
   // coursesVersion (which course list updates this user has received)
@@ -140,8 +136,6 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
   );
   useEffect(() => {
     localStorage.setItem("coursesVersion", String(coursesVersion));
-    const user = auth.currentUser;
-    if (user) saveCoursesVersion(user.uid, coursesVersion);
   }, [coursesVersion]);
 
   // coursesOnGrid
@@ -153,8 +147,6 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
     useState<CoursesOnGrid>(initialCoursesOnGrid);
   useEffect(() => {
     localStorage.setItem("coursesOnGrid", JSON.stringify(coursesOnGrid));
-    const user = auth.currentUser;
-    if (user) saveCoursesOnGrid(user.uid, coursesOnGrid);
   }, [coursesOnGrid]);
   
   // Map of co/prerequisites to their dependencies (note, dependants would have probably be more accurate)
@@ -186,8 +178,6 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
       dependencies.entries()
     ).map(([key, valueSet]) => [key, Array.from(valueSet)]);
     localStorage.setItem("dependencies", JSON.stringify(obj));
-    const user = auth.currentUser;
-    if (user) saveDependencies(user.uid, dependencies);
   }, [dependencies]);
 
   // savedLayouts
@@ -197,8 +187,6 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
   });
   useEffect(() => {
     localStorage.setItem("savedLayouts", JSON.stringify(savedLayouts));
-    const user = auth.currentUser;
-    if (user) saveLayouts(user.uid, savedLayouts);
   }, [savedLayouts]);
 
   // curriculum (an unknown or missing saved id means the default one)
@@ -207,8 +195,6 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
   );
   useEffect(() => {
     localStorage.setItem("curriculum", curriculumId);
-    const user = auth.currentUser;
-    if (user) saveCurriculum(user.uid, curriculumId);
   }, [curriculumId]);
 
   // showSixth (whether the sixth column is shown even when it is empty)
@@ -217,25 +203,46 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
   );
   useEffect(() => {
     localStorage.setItem("showSixth", String(showSixth));
-    const user = auth.currentUser;
-    if (user) saveShowSixth(user.uid, showSixth);
   }, [showSixth]);
 
   // magellanYears (when each study year starts)
   const [magellanYears, setMagellanYears] = useState<SavedYears>(readYears);
   useEffect(() => {
     storeYears(magellanYears);
-    const user = auth.currentUser;
-    if (user) saveMagellanYears(user.uid, magellanYears);
   }, [magellanYears]);
 
   // magellanEntered (courses ticked off in the Magellan view)
   const [magellanEntered, setMagellanEntered] = useState<Entered>(readEntered);
   useEffect(() => {
     storeEntered(magellanEntered);
-    const user = auth.currentUser;
-    if (user) saveMagellanEntered(user.uid, magellanEntered);
   }, [magellanEntered]);
+
+  const { conflict, pick } = useAccountSync(
+    {
+      courses,
+      coursesUsed,
+      coursesVersion,
+      coursesOnGrid,
+      dependencies,
+      savedLayouts,
+      curriculumId,
+      showSixth,
+      magellanYears,
+      magellanEntered,
+    },
+    (plan) => {
+      setCourses(plan.courses);
+      setCoursesUsed(plan.coursesUsed);
+      setCoursesVersion(plan.coursesVersion);
+      setCoursesOnGrid(plan.coursesOnGrid);
+      setDependencies(plan.dependencies);
+      setSavedLayouts(plan.savedLayouts);
+      setCurriculumId(plan.curriculumId);
+      setShowSixth(plan.showSixth);
+      setMagellanYears(plan.magellanYears);
+      setMagellanEntered(plan.magellanEntered);
+    }
+  );
 
   const [widePage, setWidePage] = useState(false);
   const [fluidPage, setFluidPage] = useState(false);
@@ -276,6 +283,7 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
       }}
     >
       <Seo jsonLd={siteJsonLd} />
+      {conflict && <PlanConflict {...conflict} onPick={pick} />}
       <div className={`min-h-screen flex flex-col ${fluidPage ? "w-full" : "w-max min-w-full"} md:w-full bg-white dark:bg-gray-700 transition-colors duration-150`}>
         <div className="h-24" />
         <Navbar wide={widePage} fluid={fluidPage} />
