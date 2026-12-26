@@ -17,7 +17,7 @@ import {
 } from "../../data/magellanForm";
 import { ecePre2026 } from "../../requirements/curricula/ecePre2026";
 import { evaluate } from "../../requirements/evaluate";
-import { buttonPrimary, emptyState, panelEdge, textLink } from "../../styles/ui";
+import { buttonPrimary, emptyState, fillGreen, panelEdge, textLink } from "../../styles/ui";
 import {
   AreaCourse,
   BOXES,
@@ -32,8 +32,7 @@ import {
   TypedCourse,
 } from "../../utils/magellan";
 import { findGridProblems } from "../../utils/gridProblems";
-import CurriculumPicker from "../forms/CurriculumPicker";
-import StudyYearPickers from "../forms/StudyYearPickers";
+import PlanSettings from "../forms/PlanSettings";
 import ViewToggle from "../forms/ViewToggle";
 import { useNotify } from "../info/Notices";
 import { useCurriculum, useFluidPage, useLayoutContext } from "../layout/Layout";
@@ -62,6 +61,7 @@ const magellanCode = (code: string) =>
 
 const sessionBox =
   "inline-block w-[4.5rem] shrink-0 rounded border px-1 text-center text-sm tabular-nums";
+const greenBox = `border-green4 font-semibold dark:border-green2 ${fillGreen}`;
 
 /**
  * Stands in for Magellan's session dropdown: shows what to pick there. With a
@@ -75,7 +75,7 @@ const Session: FC<{ value?: string; code?: string }> = ({ value, code }) => {
         title={value && sessionLabel(value)}
         className={`${sessionBox} ${
           value
-            ? "border-green3 bg-green3 font-semibold text-white"
+            ? greenBox
             : "border-neutral3 text-gray-500 dark:border-gray-500 dark:text-gray-400"
         }`}
       >
@@ -94,7 +94,7 @@ const Session: FC<{ value?: string; code?: string }> = ({ value, code }) => {
       className={`${sessionBox} flex items-center justify-center gap-1 font-semibold transition-colors ${
         done
           ? "border-green3 bg-green1/40 text-green4 dark:bg-transparent dark:text-green1"
-          : "border-green3 bg-green3 text-white hover:bg-green4"
+          : `${greenBox} hover:brightness-90`
       }`}
     >
       {done && <Check aria-hidden size={14} strokeWidth={3} />}
@@ -127,9 +127,11 @@ const TakeOffRow: FC<{
   code: string;
   session: string;
   name?: string;
+  // Moved to the XX row, so it is still in the plan
+  early: boolean;
   taken: boolean;
   onToggle: () => void;
-}> = ({ code, session, name, taken, onToggle }) => (
+}> = ({ code, session, name, early, taken, onToggle }) => (
   <li className="flex items-center gap-2 py-0.5">
     <button
       type="button"
@@ -152,6 +154,11 @@ const TakeOffRow: FC<{
         {magellanCapstones.some(([first]) => first === code) ? `${code}Y1` : magellanCode(code)}
       </span>
       {name && `: ${name}`}
+      {early && (
+        <span className="ml-1 text-xs text-gray-600 dark:text-gray-300">
+          now before 3rd year in your plan, so pick that session instead
+        </span>
+      )}
     </span>
   </li>
 );
@@ -321,7 +328,7 @@ const MagellanView: FC = () => {
   } = useLayoutContext();
   const curriculum = useCurriculum();
 
-  const { years, setYears, extended } = useStudyYears();
+  const { years, extended } = useStudyYears();
   // Keeps the default years once shown, as they would move on in September.
   // Only on this device: they were not picked, so must not replace synced ones.
   useEffect(() => {
@@ -407,7 +414,7 @@ const MagellanView: FC = () => {
   if (curriculum.id !== ecePre2026.id) {
     return (
       <div className="dark:text-gray-50">
-        <CurriculumPicker />
+        <PlanSettings toggles={false} />
         <p className={emptyState}>
           This only covers students admitted before Fall 2026 for now.
         </p>
@@ -497,10 +504,7 @@ const MagellanView: FC = () => {
           </ul>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-6">
-        <CurriculumPicker />
-        <StudyYearPickers years={years} extended={extended} onChange={setYears} />
-      </div>
+      <PlanSettings toggles={false} />
       {extended && (
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
           Taking courses during PEY? Use “no gap” for that year. Check with your
@@ -527,7 +531,7 @@ const MagellanView: FC = () => {
         Kernels are yellow{onlyMine ? "" : ", and underlined courses run in both terms"}.
         Courses in your XX row are left out.
       </p>
-      <div className="sticky top-14 z-30 -mx-2 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 bg-white px-2 py-2 dark:bg-gray-700 [&>[role=group]]:mb-0">
+      <div className="sticky top-14 z-30 -mx-2 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 bg-white px-2 py-2 dark:bg-gray-700">
         <ViewToggle label="Courses to show" options={SHOW} value={show} onChange={pickShow} />
         {!nothingPlanned && (
           <div className="flex items-center gap-3 text-sm" data-testid="entered-progress">
@@ -571,8 +575,8 @@ const MagellanView: FC = () => {
         {!nothingPlanned && takeOff.length > 0 && (
           <Section title="Take off in Magellan">
             <p className="mt-2 text-sm">
-              Still in Magellan, but not in your plan any more. Set it back to “Select”, or
-              empty its box.
+              Still in Magellan, but not in your plan for these terms any more. Set it back to
+              “Select”, or empty its box.
             </p>
             <ul className="mt-1">
               {takeOff.map((row) => (
@@ -580,6 +584,7 @@ const MagellanView: FC = () => {
                   key={row.code}
                   {...row}
                   name={courseName(row.code) ?? courses[row.code]?.name}
+                  early={Boolean(coursesUsed[row.code])}
                   onToggle={() => toggleTakenOff(row.code)}
                 />
               ))}

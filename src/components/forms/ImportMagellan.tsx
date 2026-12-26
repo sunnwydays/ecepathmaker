@@ -87,7 +87,7 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
     <section
       aria-label="Import from Magellan"
       data-testid="import-magellan"
-      className={`relative mb-6 p-4 pr-12 dark:text-gray-50 ${panel}`}
+      className={`relative mb-4 p-4 pr-12 dark:text-gray-50 ${panel}`}
     >
       <button
         type="button"
@@ -109,21 +109,24 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
         </div>
       ) : result && result !== "nothing" ? (
         <div role="status" className="text-sm">
-          <div className="flex flex-wrap items-center gap-4">
-            <p className="font-medium">
-              Imported {result.placed} {result.placed === 1 ? "course" : "courses"} from Magellan.
-            </p>
-            <button type="button" onClick={result.undo} className={buttonSecondary}>
-              Undo import
-            </button>
-          </div>
+          <p className="font-medium">
+            Imported {result.placed} {result.placed === 1 ? "course" : "courses"} from Magellan.
+          </p>
           {result.notes.length > 0 && (
-            <ul className="mt-3 list-disc space-y-1 pl-5" data-testid="import-notes">
+            <ul className="mt-2 list-disc space-y-1 pl-5" data-testid="import-notes">
               {result.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
             </ul>
           )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={onClose} className={buttonPrimary}>
+              Done
+            </button>
+            <button type="button" onClick={result.undo} className={buttonSecondary}>
+              Undo import
+            </button>
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">

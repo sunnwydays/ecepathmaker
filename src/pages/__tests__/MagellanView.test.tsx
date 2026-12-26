@@ -105,7 +105,7 @@ describe('Magellan view', () => {
 
     it('opens on all courses when nothing is entered yet', () => {
         renderMaker('/?view=magellan');
-        expect(screen.getByRole('button', { name: 'All courses' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('All courses')).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('says so when there is nothing to enter', () => {
@@ -135,15 +135,16 @@ describe('Magellan view', () => {
 
 describe('what changed since it was entered', () => {
     const progress = () => screen.getByTestId('entered-progress');
-    const takeOff = (code: string) => screen.getByRole('button', { name: `${code} taken off in Magellan` });
+    // By label: looking for a role goes through the whole page, which is slow
+    const takeOff = (code: string) => screen.getByLabelText(`${code} taken off in Magellan`);
     const tick = (code: string) =>
-        fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${code} entered in Magellan`) })[0]);
+        fireEvent.click(screen.getAllByLabelText(new RegExp(`^${code} entered in Magellan`))[0]);
     // The imported profile, with some slots of the grid changed
     const importThenChange = (change: (grid: Record<string, string>) => void) => {
         renderMaker();
         fireEvent.click(screen.getByText('Import from Magellan'));
         fireEvent.change(screen.getByPlaceholderText('Paste your Magellan profile'), { target: { value: magellanProfile } });
-        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+        fireEvent.click(screen.getByText('Import'));
         cleanup();
         const grid = JSON.parse(localStorage.getItem('coursesOnGrid')!);
         change(grid);
@@ -151,7 +152,7 @@ describe('what changed since it was entered', () => {
         renderMaker('/?view=magellan');
         fireEvent.click(screen.getByText('All courses'));
     };
-    const option = (name: string) => screen.getByRole('button', { name });
+    const option = (name: string) => screen.getByText(name);
     const slotOf = (grid: Record<string, string>, code: string) =>
         Object.keys(grid).find((slot) => grid[slot] === code)!;
 
@@ -232,7 +233,7 @@ describe('what changed since it was entered', () => {
         importThenChange(() => {});
         fireEvent.click(screen.getByText('Untick all'));
         expect(progress()).toHaveTextContent('0 of 18 entered');
-        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        fireEvent.click(screen.getByText('Undo'));
         expect(progress()).toHaveTextContent('All entered');
     });
 });
