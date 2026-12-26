@@ -1,7 +1,7 @@
-import { FC, useEffect, useState } from "react";
+import { FC } from "react";
 import { useLayoutContext } from "../layout/Layout";
 import { fifthYearFilled, hasFifthYear, sixthFilled, withFifthYear } from "../../utils/emptyGrid";
-import Announcement from "../info/Announcement";
+import { useNotify } from "../info/Notices";
 
 interface GridToggleProps {
   label: string;
@@ -14,42 +14,33 @@ interface GridToggleProps {
 }
 
 const GridToggle: FC<GridToggleProps> = ({ label, hint, message, testId, on, filled, toggle }) => {
-  const [refused, setRefused] = useState(false);
-
-  useEffect(() => {
-    if (!refused) return;
-    const timeout = setTimeout(() => setRefused(false), 2000);
-    return () => clearTimeout(timeout);
-  }, [refused]);
+  const notify = useNotify();
 
   return (
-    <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-disabled={filled}
-        onClick={() => filled ? setRefused(true) : toggle()}
-        data-testid={testId}
-        className={`mb-4 flex items-center gap-2 font-medium dark:text-gray-50 ${
-          filled ? "opacity-50 cursor-not-allowed saturate-50" : ""
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-disabled={filled}
+      onClick={() => filled ? notify({ message }) : toggle()}
+      data-testid={testId}
+      className={`mb-4 flex items-center gap-2 font-medium dark:text-gray-50 ${
+        filled ? "opacity-50 cursor-not-allowed saturate-50" : ""
+      }`}
+    >
+      <span title={hint}>{label}</span>
+      <span
+        className={`relative inline-block h-6 w-11 rounded-full transition-colors ${
+          on ? "bg-green2" : "bg-neutral3 dark:bg-gray-500"
         }`}
       >
-        <span title={hint}>{label}</span>
         <span
-          className={`relative inline-block h-6 w-11 rounded-full transition-colors ${
-            on ? "bg-green2" : "bg-neutral3 dark:bg-gray-500"
+          className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${
+            on ? "translate-x-5" : ""
           }`}
-        >
-          <span
-            className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${
-              on ? "translate-x-5" : ""
-            }`}
-          />
-        </span>
-      </button>
-      {refused && filled && <Announcement>{message}</Announcement>}
-    </>
+        />
+      </span>
+    </button>
   );
 };
 
