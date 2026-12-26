@@ -444,7 +444,7 @@ const CourseGrid: FC<CourseGridProps> = ({
                   .getElementById("requirements")
                   ?.scrollIntoView({ behavior: "smooth", block: "start" })
               }
-              className={`${buttonSecondary} flex-1 whitespace-nowrap`}
+              className={`${buttonSecondary} flex-1 whitespace-nowrap dark:text-gray-50`}
               data-testid="requirement-progress"
             >
               {result.graduates && !problems.length
