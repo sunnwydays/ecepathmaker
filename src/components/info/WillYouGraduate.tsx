@@ -125,7 +125,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
   );
   const labels = chartGroups.map((g) => g.label);
   const counts = chartGroups.map((g) => result.groupCounts[g.id]);
-  const colors = chartGroups.map((g) => g.chartColor);
+  const colors = chartGroups.map((g) => g.color);
 
   const isDarkMode = useDarkMode();
   const axisColor = isDarkMode ? '#f9fafb' : '#000000'; // gray-50 / black

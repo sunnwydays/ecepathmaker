@@ -62,12 +62,12 @@ export const ecePre2026: Curriculum = {
   id: "ece-pre2026",
   label: "Admitted before Fall 2026 (6 areas)",
   groups: [
-    { id: "1", label: "1", color: "#fa7274", chartColor: "#ffcc99" },
-    { id: "2", label: "2", color: "#ff956b", chartColor: "#99ccff" },
-    { id: "3", label: "3", color: "#ffdd46", chartColor: "#b3e6b3" },
-    { id: "4", label: "4", color: "#79d675", chartColor: "#e6b3ff" },
-    { id: "5", label: "5", color: "#5db6ff", chartColor: "#ffb3b3" },
-    { id: "6", label: "6", color: "#ab8eee", chartColor: "#ffd699" },
+    { id: "1", label: "1", color: "#fa7274" },
+    { id: "2", label: "2", color: "#ff956b" },
+    { id: "3", label: "3", color: "#ffdd46" },
+    { id: "4", label: "4", color: "#79d675" },
+    { id: "5", label: "5", color: "#5db6ff" },
+    { id: "6", label: "6", color: "#ab8eee" },
   ],
   requirements: [
     ...commonRules,

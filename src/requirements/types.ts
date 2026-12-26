@@ -50,7 +50,6 @@ export interface GroupDef {
   id: string; // "1".."6" or "A", "B", "C"
   label: string;
   color: string; // card colour, with leading #
-  chartColor: string; // bar chart colour, with leading #
 }
 
 export type Designation = "CE" | "EE" | "ECE";
