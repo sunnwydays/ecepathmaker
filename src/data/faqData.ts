@@ -84,7 +84,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "What are the XX slots for?",
-        answer: "The top row is for courses you take before third year. XX courses count as early prerequisites, and they have their own prerequisites waived. They still count toward the 20 courses of the degree (see the course limit below)."
+        answer: "The top row is for courses you take before third year. XX courses count as early prerequisites, and they have their own prerequisites waived. They still count toward the 20 courses of the degree (see extra courses below)."
     },
     {
         question: "How do I plan an overloaded term (6 courses)?",
@@ -96,7 +96,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "How do I mark a course as extra (EXT)?",
-        answer: "Click a course on the grid, then click EXT next to the pencil. An extra course does not count toward any degree requirement, but it still works as a prerequisite and still counts toward minors and certificates. The graduation check fails the course limit when more than 20 courses on the grid count for the degree; the app does not choose which ones are extra, so decide with your advisor and mark them. The flag is cleared when the course leaves the grid."
+        answer: "Click a course on the grid, then click EXT next to the pencil. An extra course does not count toward any degree requirement, but it still works as a prerequisite and still counts toward minors and certificates. The graduation check needs exactly 20 courses on the grid that count for the degree; the app does not choose which ones are extra, so decide with your advisor and mark them. The flag is cleared when the course leaves the grid."
     },
     {
         question: "Can I add courses using the keyboard? / How can I quickly add courses copying another format (e.g. Magellan)?",
