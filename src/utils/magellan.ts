@@ -26,14 +26,14 @@ export const defaultYears = (today = new Date()): StudyYears => {
   return { third, fourth: third + 2 };
 };
 
-export const YEARS_KEY = "magellanYears";
-export const EXTENDED_YEARS_KEY = "magellanYearsExtended";
+const YEARS_KEY = "magellanYears";
+const EXTENDED_YEARS_KEY = "magellanYearsExtended";
 export const MAX_GAP = 3;
 
 const validGap = (start: number, next: number) =>
   Number.isInteger(next) && next > start && next <= start + MAX_GAP;
 
-/** The years chosen in the Magellan view, or the usual ones */
+/** The years chosen above the grid or in the Magellan view, or the usual ones */
 export const readYears = (extended: boolean): StudyYears => {
   // Keep the usual PEY gap separate from a plan that includes courses on PEY.
   const key = extended ? EXTENDED_YEARS_KEY : YEARS_KEY;
@@ -50,6 +50,9 @@ export const readYears = (extended: boolean): StudyYears => {
   const { third } = readYears(false);
   return { third, fourth: third + 1, fifth: third + 2 };
 };
+
+export const saveYears = (extended: boolean, years: StudyYears) =>
+  localStorage.setItem(extended ? EXTENDED_YEARS_KEY : YEARS_KEY, JSON.stringify(years));
 
 export interface TypedCourse {
   code: string;

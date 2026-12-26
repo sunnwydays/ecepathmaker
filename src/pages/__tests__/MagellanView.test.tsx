@@ -12,6 +12,8 @@ const renderMaker = (url = '/') =>
     );
 
 const section = (name: RegExp) => screen.getByLabelText(name, { selector: 'section' });
+// The hidden grid has the same pickers
+const yearPicker = (id: string) => within(screen.getByTestId('magellan-view')).getByTestId(id);
 const sessionKey = () => screen.getByTestId('session-key').textContent;
 
 describe('Magellan view', () => {
@@ -45,14 +47,26 @@ describe('Magellan view', () => {
 
     it('keeps the gap when third year moves, and remembers the years', () => {
         renderMaker('/?view=magellan');
-        fireEvent.change(screen.getByTestId('fourth-year'), { target: { value: '2028' } });
+        fireEvent.change(yearPicker('fourth-year'), { target: { value: '2028' } });
         expect(sessionKey()).toContain('20289');
-        fireEvent.change(screen.getByTestId('third-year'), { target: { value: '2027' } });
+        fireEvent.change(yearPicker('third-year'), { target: { value: '2027' } });
         expect(sessionKey()).toContain('20279');
         expect(sessionKey()).toContain('20299');
         cleanup();
         renderMaker('/?view=magellan');
         expect(sessionKey()).toContain('20299');
+    });
+
+    it('shares the years picked above the grid', () => {
+        renderMaker();
+        const grid = screen.getByTestId('grid');
+        expect(grid).toHaveTextContent('4F · 20279');
+        fireEvent.change(screen.getByTestId('third-year'), { target: { value: '2027' } });
+        fireEvent.change(screen.getByTestId('fourth-year'), { target: { value: '2029' } });
+        expect(grid).toHaveTextContent('3F · 20279');
+        expect(grid).toHaveTextContent('4S · 20301');
+        fireEvent.click(screen.getByText('Magellan view'));
+        expect(sessionKey()).toContain('4S20301');
     });
 
     it('uses consecutive years for courses on PEY and remembers a later gap independently', () => {
@@ -64,8 +78,8 @@ describe('Magellan view', () => {
         expect(sessionKey()).toContain('4F20279');
         expect(section(/^Capstone/)).toHaveTextContent('20289');
         expect(section(/^Engineering Economics/)).toHaveTextContent('20291');
-        fireEvent.change(screen.getByTestId('fifth-year'), { target: { value: '2029' } });
-        fireEvent.change(screen.getByTestId('fourth-year'), { target: { value: '2028' } });
+        fireEvent.change(yearPicker('fifth-year'), { target: { value: '2029' } });
+        fireEvent.change(yearPicker('fourth-year'), { target: { value: '2028' } });
         cleanup();
         renderMaker('/?view=magellan');
         expect(sessionKey()).toContain('5F20309');

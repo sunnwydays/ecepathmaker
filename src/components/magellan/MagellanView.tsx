@@ -17,15 +17,13 @@ import {
 } from "../../data/magellanForm";
 import { ecePre2026 } from "../../requirements/curricula/ecePre2026";
 import { evaluate } from "../../requirements/evaluate";
-import { buttonPrimary, emptyState, input, panelEdge, textLink } from "../../styles/ui";
+import { buttonPrimary, emptyState, panelEdge, textLink } from "../../styles/ui";
 import {
   AreaCourse,
   BOXES,
   buildMagellanForm,
-  EXTENDED_YEARS_KEY,
-  MAX_GAP,
   readYears,
-  YEARS_KEY,
+  saveYears,
   plannedInArea,
   sessionLabel,
   toSession,
@@ -33,6 +31,7 @@ import {
 } from "../../utils/magellan";
 import { findGridProblems } from "../../utils/gridProblems";
 import CurriculumPicker from "../forms/CurriculumPicker";
+import StudyYearPickers from "../forms/StudyYearPickers";
 import ViewToggle from "../forms/ViewToggle";
 import Announcement from "../info/Announcement";
 import { useCurriculum, useFluidPage, useLayoutContext } from "../layout/Layout";
@@ -62,32 +61,6 @@ const EnteredContext = createContext<{
   entered: Entered;
   toggle: (code: string, session: string) => void;
 }>({ entered: {}, toggle: () => {} });
-
-const YearStart: FC<{
-  label: string;
-  testId: string;
-  previous: number;
-  value: number;
-  onChange: (year: number) => void;
-}> = ({ label, testId, previous, value, onChange }) => (
-  <label className="mb-4 flex items-center gap-2">
-    <span className="font-medium">{label}</span>
-    <select
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      data-testid={testId}
-      className={`${input} py-1.5`}
-    >
-      {Array.from({ length: MAX_GAP }, (_, i) => previous + 1 + i).map((year) => (
-        <option key={year} value={year}>
-          Fall {year}
-          {year === previous + 1 ? " (no gap)" : ""}
-          {year === previous + 2 ? " (PEY in between)" : ""}
-        </option>
-      ))}
-    </select>
-  </label>
-);
 
 // H1 is a half course at St. George, which is what nearly every course is
 const magellanCode = (code: string) =>
@@ -301,14 +274,8 @@ const MagellanView: FC = () => {
   const extended = hasFifthYear(coursesOnGrid);
   const [years, setYears] = useState(() => readYears(extended));
   useEffect(() => {
-    localStorage.setItem(extended ? EXTENDED_YEARS_KEY : YEARS_KEY, JSON.stringify(years));
+    saveYears(extended, years);
   }, [extended, years]);
-
-  // Keep the gaps between study years when moving an earlier start.
-  const moveYears = (third: number, fourth: number) => {
-    const fifth = fourth + (years.fifth ?? years.fourth + 1) - years.fourth;
-    setYears(extended ? { third, fourth, fifth } : { third, fourth });
-  };
 
   const [show, setShow] = useState<Show>(() =>
     localStorage.getItem(SHOW_KEY) === "mine" ? "mine" : "all"
@@ -374,11 +341,6 @@ const MagellanView: FC = () => {
     );
   }
 
-  const now = new Date().getFullYear();
-  // Always offers the saved year, however old it is
-  const thirdOptions = [
-    ...new Set([years.third, ...Array.from({ length: 7 }, (_, i) => now - 3 + i)]),
-  ].sort();
   const onCopyFailed = () => setCopyFailed(true);
   // Every course to enter, with its session
   const toEnter: [string, string][] = [
@@ -439,40 +401,7 @@ const MagellanView: FC = () => {
       )}
       <div className="flex flex-wrap items-center gap-x-6">
         <CurriculumPicker />
-        <label className="mb-4 flex items-center gap-2">
-          <span className="font-medium">3rd year starts</span>
-          <select
-            value={years.third}
-            onChange={(e) => {
-              const third = Number(e.target.value);
-              moveYears(third, third + years.fourth - years.third);
-            }}
-            data-testid="third-year"
-            className={`${input} py-1.5`}
-          >
-            {thirdOptions.map((year) => (
-              <option key={year} value={year}>
-                Fall {year}
-              </option>
-            ))}
-          </select>
-        </label>
-        <YearStart
-          label="4th year starts"
-          testId="fourth-year"
-          previous={years.third}
-          value={years.fourth}
-          onChange={(fourth) => moveYears(years.third, fourth)}
-        />
-        {extended && (
-          <YearStart
-            label="5th year starts"
-            testId="fifth-year"
-            previous={years.fourth}
-            value={years.fifth ?? years.fourth + 1}
-            onChange={(fifth) => setYears({ ...years, fifth })}
-          />
-        )}
+        <StudyYearPickers years={years} extended={extended} onChange={setYears} />
       </div>
       {extended && (
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">

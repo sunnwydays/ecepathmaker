@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useMemo, createRef } from "react";
+import { FC, useState, useEffect, useMemo, createRef, useReducer } from "react";
 import {
   CourseGridProps,
   FilterState,
@@ -30,11 +30,12 @@ import { createPortal } from "react-dom";
 import Filter from "../forms/Filter";
 import CurriculumPicker from "../forms/CurriculumPicker";
 import { SixthToggle, YearFiveToggle } from "../forms/GridToggles";
+import StudyYearPickers from "../forms/StudyYearPickers";
 import { hasFifthYear, sixthFilled, studyTerms, withFifthYear } from "../../utils/emptyGrid";
 import WillYouGraduate from "../info/WillYouGraduate";
 import { getValidYearTerms } from "../../utils/getValidYearTerms";
 import { getYearTerm } from "../../utils/getYearTerm";
-import { readYears, toSession } from "../../utils/magellan";
+import { readYears, saveYears, toSession } from "../../utils/magellan";
 import Announcement from "../info/Announcement";
 import NoCourses from "../info/NoCourses";
 import { defaultFilters } from "../../utils/defaultFilters";
@@ -74,7 +75,9 @@ const CourseGrid: FC<CourseGridProps> = ({
   const sixthVisible = showSixth || sixthFilled(coursesOnGrid);
   const columns = sixthVisible ? SIX_COLUMNS : FIVE_COLUMNS;
   // Read on every render, so a change in the Magellan view shows here
-  const years = readYears(hasFifthYear(coursesOnGrid));
+  const extended = hasFifthYear(coursesOnGrid);
+  const years = readYears(extended);
+  const [, rereadYears] = useReducer((n: number) => n + 1, 0);
 
   const [filters, setFilters] = useState<FilterState>({ ...defaultFilters });
 
@@ -366,6 +369,17 @@ const CourseGrid: FC<CourseGridProps> = ({
             <YearFiveToggle />
             <SixthToggle />
           </div>
+        </div>
+        {/* As wide as the grid: wraps instead of widening the column */}
+        <div className="flex w-0 min-w-full flex-wrap items-center gap-x-6">
+          <StudyYearPickers
+            years={years}
+            extended={extended}
+            onChange={(next) => {
+              saveYears(extended, next);
+              rereadYears();
+            }}
+          />
         </div>
         <div
           className={`grid ${
