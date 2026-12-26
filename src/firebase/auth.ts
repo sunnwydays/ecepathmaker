@@ -11,9 +11,10 @@ const signInGoogle = async () => {
 const signOut = async () => {
   try {
     await firebaseSignOut(auth);
-    console.log("Signed out.");
+    return true;
   } catch (err) {
     console.error("Sign out failed: ", err);
+    return false;
   }
 };
 

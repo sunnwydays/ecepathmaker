@@ -1,4 +1,4 @@
-import { FC, useState } from "react";
+import { FC, useEffect, useState } from "react";
 import Announcement from "./info/Announcement";
 import { LogIn, LogOut } from "lucide-react";
 import { iconButton } from "../styles/ui";
@@ -26,11 +26,12 @@ const SignIn: FC = () => {
     setMagellanEntered,
   } = useLayoutContext();
 
-  const [failed, setFailed] = useState(false);
-  const fail = () => {
-    setFailed(true);
-    setTimeout(() => setFailed(false), 2000);
-  };
+  const [notice, setNotice] = useState<{ success: boolean; message: string } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 2000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const signIn = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -101,22 +102,31 @@ const SignIn: FC = () => {
         }
       }
 
+      setNotice({ success: true, message: "Signed in" });
     } catch (err) {
       console.error("Failed to sign in or load user data:", err);
-      fail();
+      setNotice({ success: false, message: "Could not sign in" });
     }
+  };
+
+  const handleSignOut = async () => {
+    setNotice(
+      (await signOut())
+        ? { success: true, message: "Signed out" }
+        : { success: false, message: "Could not sign out" }
+    );
   };
 
   return (
     <div>
       <button
-        onClick={signedIn ? signOut : signIn}
+        onClick={signedIn ? handleSignOut : signIn}
         aria-label={signedIn ? "Sign out" : "Sign in with Google"}
         className={iconButton}
       >
         {signedIn ? <LogOut className="size-5" /> : <LogIn className="size-5" />}
       </button>
-      {failed && <Announcement>Could not sign in</Announcement>}
+      {notice && <Announcement success={notice.success}>{notice.message}</Announcement>}
     </div>
   );
 };
