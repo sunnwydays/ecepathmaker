@@ -9,6 +9,7 @@ import Seo from "../components/seo/Seo";
 import { SITE_URL } from "../lib/site";
 import { buttonPrimary, buttonSecondary, eyebrow, input, panel, textLink } from "../styles/ui";
 import { clearExtra } from "../utils/extraCourses";
+import { useRestorePlan } from "../utils/useRestorePlan";
 import {
   buildPrompt,
   planExample,
@@ -39,7 +40,13 @@ const plannerJsonLd: Record<string, unknown> = {
 
 type LoadResult =
   | { kind: "error" }
-  | { kind: "loaded"; placed: number; warnings: string[]; unmet: string[] };
+  | {
+      kind: "loaded";
+      placed: number;
+      warnings: string[];
+      unmet: string[];
+      undo: () => void; // puts back the plan from before the load
+    };
 
 const Step = ({
   step,
@@ -114,6 +121,7 @@ const Planner = () => {
   const [planText, setPlanText] = useState("");
   const [result, setResult] = useState<LoadResult | null>(null);
   const [fixCopied, setFixCopied] = useState(false);
+  const restorePlan = useRestorePlan();
 
   // A message to paste back into the same chat so the AI fixes its plan
   const fixMessage =
@@ -279,6 +287,7 @@ const Planner = () => {
     });
     setResult({
       kind: "loaded",
+      undo: restorePlan,
       placed: applied.placed,
       warnings: applied.warnings,
       unmet: check.results
@@ -582,7 +591,18 @@ const Planner = () => {
                 Loaded {result.placed} {result.placed === 1 ? "course" : "courses"}.{" "}
                 <Link to="/" className={textLink}>
                   Check it in the Maker
-                </Link>
+                </Link>{" "}
+                ·{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    result.undo();
+                    setResult(null);
+                  }}
+                  className={textLink}
+                >
+                  Undo
+                </button>
               </p>
               {result.warnings.length > 0 && (
                 <ul className="list-disc pl-5">

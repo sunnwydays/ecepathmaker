@@ -81,6 +81,17 @@ describe('Planner page', () => {
         expect(grid['3F.2']).toBe('ECE345');
     });
 
+    it('undoes a loaded plan', () => {
+        renderPage();
+        loadPlan('3F: ECE302');
+        loadPlan('3F: ECE345, ECE311');
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        const grid = JSON.parse(localStorage.getItem('coursesOnGrid')!);
+        expect(grid['3F.1']).toBe('ECE302');
+        expect(grid['3F.2']).toBe('');
+        expect(screen.queryByText(/Loaded \d+ course/)).not.toBeInTheDocument();
+    });
+
     it('loads a fifth year and includes it in locks, workload and prompts', () => {
         renderPage();
         expect(prompt()).not.toContain('5S: ...');
