@@ -4,6 +4,7 @@ import TextInput from "./TextInput";
 import SubmitButton from "../SubmitButton";
 import { useLayoutContext } from "../layout/Layout";
 import { serializeLayout } from "../../utils/serializeLayout";
+import { LAYOUT_SLOTS, putLayout } from "../../utils/savedLayouts";
 import { buttonPrimary } from "../../styles/ui";
 
 enum Save {
@@ -38,7 +39,6 @@ const SaveLayout: FC = () => {
     setStr(serializeLayout(coursesOnGrid, courses));
   }, [coursesOnGrid, courses]);
 
-  const numLayouts = 4;
   const [name, setName] = useState("");
   const [saveIndex, setSaveIndex] = useState(0);
   const [save, setSave] = useState(Save.NONE);
@@ -57,18 +57,7 @@ const SaveLayout: FC = () => {
       str: str,
     };
 
-    setSavedLayouts((prev) => {
-      const newLayouts = [...prev];
-
-      // Fill any missing indices with default objects, important for firestore
-      for (let i = 0; i <= saveIndex; i++) {
-        if (!newLayouts[i]?.name) newLayouts[i] = { name: "", str: "" };
-      }
-
-      newLayouts[saveIndex] = newLayout;
-
-      return newLayouts;
-    });
+    setSavedLayouts((prev) => putLayout(prev, saveIndex, newLayout));
 
     setSave(Save.SUCCESS);
     setName("");
@@ -121,7 +110,7 @@ const SaveLayout: FC = () => {
             minWidth="52"
           />
           <div className="flex gap-4">
-            {Array.from({ length: numLayouts }, (_, i) => (
+            {Array.from({ length: LAYOUT_SLOTS }, (_, i) => (
               <label key={i} className="flex items-center gap-2">
                 <input
                   type="radio"
