@@ -2,6 +2,7 @@ import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { CourseCardPropsWithoutCode, CourseList, CoursesOnGrid, CoursesUsed, savedLayout } from "../types/types"
 import { UniqueIdentifier } from "@dnd-kit/core";
+import { Entered, SavedYears } from "../utils/magellan";
 
 // ========== HELPERS ==========
 
@@ -12,6 +13,11 @@ async function saveUserData(uid: string, key: string, value: unknown) {
     { [key]: value },
     { merge: true }
   );
+}
+
+// Replaces the whole value: a merge would keep the keys that were removed
+async function replaceUserData(uid: string, key: string, value: unknown) {
+  await setDoc(doc(db, "users", uid), { [key]: value }, { mergeFields: [key] });
 }
 
 async function loadUserData<T>(uid: string, key: string, fallback: T): Promise<T> {
@@ -112,9 +118,7 @@ export async function loadCoursesUsed(uid: string) {
 
 export async function saveCoursesOnGrid(uid: string, grid: CoursesOnGrid) {
   // Replace the whole grid so removing Year 5 also removes its saved slots.
-  return setDoc(doc(db, "users", uid), { coursesOnGrid: grid }, {
-    mergeFields: ["coursesOnGrid"],
-  });
+  return replaceUserData(uid, "coursesOnGrid", grid);
 }
 export async function loadCoursesOnGrid(uid: string) {
   return loadUserData<CoursesOnGrid>(uid, "coursesOnGrid", {} as CoursesOnGrid);
@@ -164,4 +168,22 @@ export async function saveCoursesVersion(uid: string, version: number) {
 }
 export async function loadCoursesVersion(uid: string) {
   return loadUserData<number>(uid, "coursesVersion", 0);
+}
+
+export async function saveMagellanYears(uid: string, { usual, extended }: SavedYears) {
+  // Firestore rejects undefined
+  return replaceUserData(uid, "magellanYears", {
+    ...(usual && { usual }),
+    ...(extended && { extended }),
+  });
+}
+export async function loadMagellanYears(uid: string) {
+  return loadUserData<SavedYears | null>(uid, "magellanYears", null);
+}
+
+export async function saveMagellanEntered(uid: string, entered: Entered) {
+  return replaceUserData(uid, "magellanEntered", entered);
+}
+export async function loadMagellanEntered(uid: string) {
+  return loadUserData<Entered | null>(uid, "magellanEntered", null);
 }

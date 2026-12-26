@@ -1,5 +1,6 @@
 import { UniqueIdentifier } from "@dnd-kit/core";
 import { User } from "firebase/auth";
+import type { Entered, SavedYears } from "../utils/magellan";
 
 interface CourseIdentifier {
     code: string;
@@ -80,6 +81,12 @@ export interface LayoutContextType {
 
   coursesVersion: number;
   setCoursesVersion: React.Dispatch<React.SetStateAction<number>>;
+
+  magellanYears: SavedYears;
+  setMagellanYears: React.Dispatch<React.SetStateAction<SavedYears>>;
+
+  magellanEntered: Entered;
+  setMagellanEntered: React.Dispatch<React.SetStateAction<Entered>>;
 }
 
 interface CourseIdentifierWithoutCode {

@@ -33,29 +33,54 @@ export const MAX_GAP = 3;
 const validGap = (start: number, next: number) =>
   Number.isInteger(next) && next > start && next <= start + MAX_GAP;
 
-/** The years chosen above the grid or in the Magellan view, or the usual ones */
-export const readYears = (extended: boolean): StudyYears => {
-  // Keep the usual PEY gap separate from a plan that includes courses on PEY.
-  const key = extended ? EXTENDED_YEARS_KEY : YEARS_KEY;
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (Number.isInteger(saved?.third) && validGap(saved.third, saved.fourth) &&
-        (!extended || validGap(saved.fourth, saved.fifth))) {
-      return saved;
-    }
-  } catch {
-    // unreadable: use the default
-  }
+/** The years picked so far. A plan with Year 5 keeps its own, as its gaps differ. */
+export interface SavedYears {
+  usual?: StudyYears;
+  extended?: StudyYears;
+}
+
+const isValid = (years: StudyYears | undefined, extended: boolean): years is StudyYears =>
+  !!years && Number.isInteger(years.third) && validGap(years.third, years.fourth) &&
+  (!extended || validGap(years.fourth, years.fifth ?? NaN));
+
+/** The picked years, or the usual ones */
+export const yearsFor = (saved: SavedYears, extended: boolean): StudyYears => {
+  const picked = extended ? saved.extended : saved.usual;
+  if (isValid(picked, extended)) return picked;
   if (!extended) return defaultYears();
-  const { third } = readYears(false);
+  const { third } = yearsFor(saved, false);
   return { third, fourth: third + 1, fifth: third + 2 };
 };
 
-export const saveYears = (extended: boolean, years: StudyYears) =>
-  localStorage.setItem(extended ? EXTENDED_YEARS_KEY : YEARS_KEY, JSON.stringify(years));
+const readJson = <T>(key: string): T | undefined => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? undefined;
+  } catch {
+    return undefined;
+  }
+};
 
-// Which courses are already entered in Magellan, and for which session
-export const ENTERED_KEY = "magellanEntered";
+export const readYears = (): SavedYears => ({
+  usual: readJson(YEARS_KEY),
+  extended: readJson(EXTENDED_YEARS_KEY),
+});
+
+export const storeYears = ({ usual, extended }: SavedYears) => {
+  if (usual) localStorage.setItem(YEARS_KEY, JSON.stringify(usual));
+  if (extended) localStorage.setItem(EXTENDED_YEARS_KEY, JSON.stringify(extended));
+};
+
+/**
+ * The courses already entered in Magellan, with the session each was entered
+ * for: moving a course to another term unticks it.
+ */
+export type Entered = Record<string, string>;
+const ENTERED_KEY = "magellanEntered";
+
+export const readEntered = (): Entered => readJson(ENTERED_KEY) ?? {};
+
+export const storeEntered = (entered: Entered) =>
+  localStorage.setItem(ENTERED_KEY, JSON.stringify(entered));
 
 export interface TypedCourse {
   code: string;

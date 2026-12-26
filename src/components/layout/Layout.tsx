@@ -16,8 +16,9 @@ import { emptyGrid, restoreGrid } from "../../utils/emptyGrid";
 import mockCourses from "../../data/mockCourses";
 import { COURSE_DATA_VERSION } from "../../data/courseUpdates";
 import { applyCourseUpdates, refreshDependencies } from "../../utils/applyCourseUpdates";
-import { saveCourses, saveCoursesOnGrid, saveCoursesVersion, saveCoursesUsed, saveCurriculum, saveDependencies, saveShowSixth, saveLayouts } from "../../firebase/firestore";
+import { saveCourses, saveCoursesOnGrid, saveCoursesVersion, saveCoursesUsed, saveCurriculum, saveDependencies, saveShowSixth, saveLayouts, saveMagellanEntered, saveMagellanYears } from "../../firebase/firestore";
 import { auth } from "../../firebase/firebase";
+import { Entered, readEntered, readYears, SavedYears, storeEntered, storeYears } from "../../utils/magellan";
 import Seo from "../seo/Seo";
 import { getCurriculum } from "../../requirements/curricula";
 import { Curriculum } from "../../requirements/types";
@@ -214,6 +215,22 @@ const Layout: FC<LayoutProps> = ({ children }) => {
     if (user) saveShowSixth(user.uid, showSixth);
   }, [showSixth]);
 
+  // magellanYears (when each study year starts)
+  const [magellanYears, setMagellanYears] = useState<SavedYears>(readYears);
+  useEffect(() => {
+    storeYears(magellanYears);
+    const user = auth.currentUser;
+    if (user) saveMagellanYears(user.uid, magellanYears);
+  }, [magellanYears]);
+
+  // magellanEntered (courses ticked off in the Magellan view)
+  const [magellanEntered, setMagellanEntered] = useState<Entered>(readEntered);
+  useEffect(() => {
+    storeEntered(magellanEntered);
+    const user = auth.currentUser;
+    if (user) saveMagellanEntered(user.uid, magellanEntered);
+  }, [magellanEntered]);
+
   const [widePage, setWidePage] = useState(false);
   const [fluidPage, setFluidPage] = useState(false);
   const narrowWidth = fluidPage ? "w-[calc(100%-1rem)] md:w-wps" : "w-wps";
@@ -246,6 +263,10 @@ const Layout: FC<LayoutProps> = ({ children }) => {
         setShowSixth,
         coursesVersion,
         setCoursesVersion,
+        magellanYears,
+        setMagellanYears,
+        magellanEntered,
+        setMagellanEntered,
       }}
     >
       <Seo jsonLd={siteJsonLd} />

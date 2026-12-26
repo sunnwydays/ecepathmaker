@@ -8,7 +8,7 @@ import { useLayoutContext } from "./layout/Layout";
 import { getCurriculum } from "../requirements/curricula";
 import { applyCourseUpdates, refreshDependencies } from "../utils/applyCourseUpdates";
 import { restoreGrid } from "../utils/emptyGrid";
-import { loadCourses, loadCoursesOnGrid, loadCoursesVersion, loadCurriculum, loadShowSixth, loadCoursesUsed, loadDependencies, loadLayouts, loadTheme } from "../firebase/firestore";
+import { loadCourses, loadCoursesOnGrid, loadCoursesVersion, loadCurriculum, loadShowSixth, loadCoursesUsed, loadDependencies, loadLayouts, loadMagellanEntered, loadMagellanYears, loadTheme } from "../firebase/firestore";
 
 const SignIn: FC = () => {
   const { signedIn } = useAuth();
@@ -22,6 +22,8 @@ const SignIn: FC = () => {
     setCurriculumId,
     setShowSixth,
     setCoursesVersion,
+    setMagellanYears,
+    setMagellanEntered,
   } = useLayoutContext();
 
   const [failed, setFailed] = useState(false);
@@ -47,6 +49,8 @@ const SignIn: FC = () => {
         remoteCurriculum,
         remoteShowSixth,
         remoteCoursesVersion,
+        remoteMagellanYears,
+        remoteMagellanEntered,
       ] = await Promise.all([
         loadLayouts(user.uid),
         loadCourses(user.uid),
@@ -57,6 +61,8 @@ const SignIn: FC = () => {
         loadCurriculum(user.uid),
         loadShowSixth(user.uid),
         loadCoursesVersion(user.uid),
+        loadMagellanYears(user.uid),
+        loadMagellanEntered(user.uid),
       ]);
 
       // Apply loaded data only if available
@@ -83,6 +89,8 @@ const SignIn: FC = () => {
       if (dependencies?.size) setDependencies(dependencies);
       if (remoteCurriculum) setCurriculumId(getCurriculum(remoteCurriculum).id);
       if (remoteShowSixth) setShowSixth(true);
+      if (remoteMagellanYears) setMagellanYears(remoteMagellanYears);
+      if (remoteMagellanEntered) setMagellanEntered(remoteMagellanEntered);
       if (remoteTheme) {
         if (remoteTheme == 'dark') {
           document.documentElement.classList.add('dark');

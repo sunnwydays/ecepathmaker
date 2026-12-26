@@ -4,7 +4,7 @@ import { buttonPrimary, buttonSecondary, iconButton, input, panel } from "../../
 import { CourseList, CoursesOnGrid } from "../../types/types";
 import { hasFifthYear } from "../../utils/emptyGrid";
 import { importMagellan } from "../../utils/importMagellan";
-import { ENTERED_KEY, readYears, saveYears } from "../../utils/magellan";
+import { yearsFor } from "../../utils/magellan";
 import { useLayoutContext } from "../layout/Layout";
 
 type Result = { placed: number; notes: string[]; undo: () => void } | "nothing" | null;
@@ -20,6 +20,10 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
     setCoursesOnGrid,
     dependencies,
     setDependencies,
+    magellanYears,
+    setMagellanYears,
+    magellanEntered,
+    setMagellanEntered,
   } = useLayoutContext();
   const [text, setText] = useState("");
   const [result, setResult] = useState<Result>(null);
@@ -44,23 +48,22 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
       return;
     }
 
-    const extended = hasFifthYear(imported.coursesOnGrid);
+    const kind = hasFifthYear(imported.coursesOnGrid) ? "extended" : "usual";
     const before = {
       grid: { courses, coursesUsed, coursesOnGrid, dependencies },
-      years: readYears(extended),
-      entered: localStorage.getItem(ENTERED_KEY) ?? "{}",
+      years: yearsFor(magellanYears, kind === "extended"),
+      entered: magellanEntered,
     };
-    // Saved before the grid changes, which reads them as it renders
-    saveYears(extended, imported.years);
-    localStorage.setItem(ENTERED_KEY, JSON.stringify(imported.entered));
+    setMagellanYears((prev) => ({ ...prev, [kind]: imported.years }));
+    setMagellanEntered(imported.entered);
     load(imported);
     setText("");
     setResult({
       placed: imported.placed,
       notes: imported.warnings,
       undo: () => {
-        saveYears(extended, before.years);
-        localStorage.setItem(ENTERED_KEY, before.entered);
+        setMagellanYears((prev) => ({ ...prev, [kind]: before.years }));
+        setMagellanEntered(before.entered);
         load(before.grid);
         setResult(null);
       },

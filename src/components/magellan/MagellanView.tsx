@@ -22,9 +22,8 @@ import {
   AreaCourse,
   BOXES,
   buildMagellanForm,
-  ENTERED_KEY,
-  readYears,
-  saveYears,
+  Entered,
+  storeYears,
   plannedInArea,
   sessionLabel,
   toSession,
@@ -36,7 +35,8 @@ import StudyYearPickers from "../forms/StudyYearPickers";
 import ViewToggle from "../forms/ViewToggle";
 import Announcement from "../info/Announcement";
 import { useCurriculum, useFluidPage, useLayoutContext } from "../layout/Layout";
-import { hasFifthYear, SLOTS, studyTerms } from "../../utils/emptyGrid";
+import { SLOTS, studyTerms } from "../../utils/emptyGrid";
+import { useStudyYears } from "../../utils/useStudyYears";
 
 const MAGELLAN_URL = "https://magellan.ece.toronto.edu";
 
@@ -47,16 +47,6 @@ const SHOW = [
 ] as const;
 type Show = (typeof SHOW)[number]["id"];
 
-// Kept with the session each course was entered for: moving a course to another
-// term unticks it.
-type Entered = Record<string, string>;
-const readEntered = (): Entered => {
-  try {
-    return JSON.parse(localStorage.getItem(ENTERED_KEY) ?? "{}") ?? {};
-  } catch {
-    return {};
-  }
-};
 const EnteredContext = createContext<{
   entered: Entered;
   toggle: (code: string, session: string) => void;
@@ -268,13 +258,20 @@ const typedSections = [
 const MagellanView: FC = () => {
   // It has to fit next to the real Magellan in half a window
   useFluidPage();
-  const { courses, coursesUsed, coursesOnGrid } = useLayoutContext();
+  const {
+    courses,
+    coursesUsed,
+    coursesOnGrid,
+    magellanEntered: entered,
+    setMagellanEntered: setEntered,
+  } = useLayoutContext();
   const curriculum = useCurriculum();
 
-  const extended = hasFifthYear(coursesOnGrid);
-  const [years, setYears] = useState(() => readYears(extended));
+  const { years, setYears, extended } = useStudyYears();
+  // Keeps the default years once shown, as they would move on in September.
+  // Only on this device: they were not picked, so must not replace synced ones.
   useEffect(() => {
-    saveYears(extended, years);
+    storeYears({ [extended ? "extended" : "usual"]: years });
   }, [extended, years]);
 
   const [show, setShow] = useState<Show>(() =>
@@ -285,10 +282,6 @@ const MagellanView: FC = () => {
   }, [show]);
   const onlyMine = show === "mine";
 
-  const [entered, setEntered] = useState<Entered>(readEntered);
-  useEffect(() => {
-    localStorage.setItem(ENTERED_KEY, JSON.stringify(entered));
-  }, [entered]);
   const enteredContext = useMemo(
     () => ({
       entered,
@@ -298,7 +291,7 @@ const MagellanView: FC = () => {
           return before === session ? rest : { ...rest, [code]: session };
         }),
     }),
-    [entered]
+    [entered, setEntered]
   );
 
   const [copyFailed, setCopyFailed] = useState(false);

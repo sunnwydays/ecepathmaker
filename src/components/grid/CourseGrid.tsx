@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useMemo, createRef, useReducer } from "react";
+import { FC, useState, useEffect, useMemo, createRef } from "react";
 import {
   CourseGridProps,
   FilterState,
@@ -35,7 +35,8 @@ import { hasFifthYear, sixthFilled, studyTerms, withFifthYear } from "../../util
 import WillYouGraduate from "../info/WillYouGraduate";
 import { getValidYearTerms } from "../../utils/getValidYearTerms";
 import { getYearTerm } from "../../utils/getYearTerm";
-import { readYears, saveYears, toSession } from "../../utils/magellan";
+import { toSession } from "../../utils/magellan";
+import { useStudyYears } from "../../utils/useStudyYears";
 import Announcement from "../info/Announcement";
 import NoCourses from "../info/NoCourses";
 import { defaultFilters } from "../../utils/defaultFilters";
@@ -74,10 +75,7 @@ const CourseGrid: FC<CourseGridProps> = ({
   const rows: YearTerm[] = ["XX", ...studyTerms(coursesOnGrid)];
   const sixthVisible = showSixth || sixthFilled(coursesOnGrid);
   const columns = sixthVisible ? SIX_COLUMNS : FIVE_COLUMNS;
-  // Read on every render, so a change in the Magellan view shows here
-  const extended = hasFifthYear(coursesOnGrid);
-  const years = readYears(extended);
-  const [, rereadYears] = useReducer((n: number) => n + 1, 0);
+  const { years, setYears, extended } = useStudyYears();
 
   const [filters, setFilters] = useState<FilterState>({ ...defaultFilters });
 
@@ -372,14 +370,7 @@ const CourseGrid: FC<CourseGridProps> = ({
         </div>
         {/* As wide as the grid: wraps instead of widening the column */}
         <div className="flex w-0 min-w-full flex-wrap items-center gap-x-6">
-          <StudyYearPickers
-            years={years}
-            extended={extended}
-            onChange={(next) => {
-              saveYears(extended, next);
-              rereadYears();
-            }}
-          />
+          <StudyYearPickers years={years} extended={extended} onChange={setYears} />
         </div>
         <div
           className={`grid ${
