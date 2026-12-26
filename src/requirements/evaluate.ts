@@ -311,10 +311,10 @@ export function evaluate(
           have = met ? 1 : 0;
           need = 1;
           break;
-        case "maxCourses":
+        case "total":
           have = gridCourses.length;
-          need = rule.max;
-          met = have <= need;
+          need = rule.count;
+          met = have === need;
           break;
         case "areaBreadth":
         case "areaDepth":

@@ -18,6 +18,7 @@ const preLayouts = {
 //   Tech electives: ECE334, ECE326, ECE342 (group C)
 //   Sci/Math: ECE367. Economics: ECE472. Capstone: ECE496 (4F) + ECE497 (4S).
 //   CS: CST000, CST001, HSS000, HSS001 (2 of them HSS)
+//   Free elective: FRE100, the 20th course
 const elePlan = [
     // 3F
     'ECE314Fundamentals of Electrical Energy Systems%%f',
@@ -45,6 +46,7 @@ const elePlan = [
     'CST001Complementary Study 2%%c',
     'HSS001Humanities 2%%h',
     'ECE497Design Project h2%%',
+    'FRE100Free Elective%%',
 ].join('$$');
 
 const renderMaker = () =>
@@ -148,6 +150,23 @@ describe('Curriculum picker on the Maker page', () => {
         expect(screen.getByText(/You are not graduating with this one/)).toBeInTheDocument();
         expect(getRow(/Breadth: ❌ \(3\/4\)/)).toBeInTheDocument();
         expect(getRow(/Depth: ❌/)).toBeInTheDocument();
+    });
+
+    it('says how many courses are missing until there are 20', () => {
+        renderMaker();
+        pick('ele-2026');
+        loadString(elePlan.replace('$$FRE100Free Elective%%', ''));
+        expect(getRow(/Course count: ❌ \(19\/20\)/)).toBeInTheDocument();
+        expect(screen.getByTestId('still-needed')).toHaveTextContent('Still needed: 1 more course, such as a free elective');
+
+        // Something else is missing too, so the free elective is not suggested
+        pick('cpe-2026');
+        expect(screen.getByTestId('still-needed')).toHaveTextContent('1 more course in total');
+
+        pick('ele-2026');
+        // Two more in the XX row
+        loadString(elePlan + '@@FRE200Another%%$$FRE300Third%%');
+        expect(screen.getByTestId('still-needed')).toHaveTextContent('Still needed: 2 fewer courses, or mark extras as EXT');
     });
 
     it('shows the 2026 known-concerns text and group chart under a 2026 curriculum', () => {

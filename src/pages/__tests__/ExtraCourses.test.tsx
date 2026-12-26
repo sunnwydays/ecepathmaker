@@ -34,15 +34,15 @@ describe('Extra (EXT) courses on the grid', () => {
         expect(within(grid()).getByTestId('toggle-ext')).toBeInTheDocument();
     });
 
-    it('toggling changes a requirement and the course limit count', () => {
+    it('toggling changes a requirement and the course count', () => {
         loadString('ECE472Engineering Economics%%$$ABC123Other%%');
         expect(getRow(/Economics: ✅/)).toBeInTheDocument();
-        expect(getRow(/Course limit: ✅ \(2\/20\)/)).toBeInTheDocument();
+        expect(getRow(/Course count: ❌ \(2\/20\)/)).toBeInTheDocument();
         expand('ECE472');
         fireEvent.click(within(grid()).getByTestId('toggle-ext'));
         expect(within(grid()).getByTestId('ext-badge')).toBeInTheDocument();
         expect(getRow(/Economics: ❌/)).toBeInTheDocument();
-        expect(getRow(/Course limit: ✅ \(1\/20\)/)).toBeInTheDocument();
+        expect(getRow(/Course count: ❌ \(1\/20\)/)).toBeInTheDocument();
 
         fireEvent.click(within(grid()).getByTestId('toggle-ext'));
         expect(within(grid()).queryByTestId('ext-badge')).not.toBeInTheDocument();

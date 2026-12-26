@@ -68,13 +68,14 @@ const result = (r: ReturnType<typeof evaluate>, id: string) => {
 
 const BASICS = ['CS1', 'CS2', 'HSS1', 'HSS2', 'ECE472', 'ECE496', 'ECE497'];
 
-// Valid Electrical plan: breadth 4, depth 4, technical electives 3, sci/math 1.
+// Valid Electrical plan: breadth 4, depth 4, technical electives 3, sci/math 1,
+// and a free elective as the 20th course.
 const EE_GROUP_COURSES = [
   'ECE313', 'ECE314', 'ECE318', 'ECE311', // breadth: 3 A kernels + B kernel
   'ECE330', 'ECE412', 'ECE410', 'ECE411', // depth: 2 A + 2 B
   'ECE422', 'ECE424', 'ECE427', // technical electives
 ];
-const EE_PLAN = [...EE_GROUP_COURSES, 'ECE357', ...BASICS];
+const EE_PLAN = [...EE_GROUP_COURSES, 'ECE357', ...BASICS, 'FREE1'];
 
 // Valid Computer plan.
 const CE_GROUP_COURSES = [
@@ -82,7 +83,7 @@ const CE_GROUP_COURSES = [
   'ECE326', 'ECE419', 'ECE410', 'ECE411', // depth: 2 C + 2 B
   'ECE444', 'ECE454', 'ECE461', // technical electives
 ];
-const CE_PLAN = [...CE_GROUP_COURSES, 'ECE357', ...BASICS];
+const CE_PLAN = [...CE_GROUP_COURSES, 'ECE357', ...BASICS, 'FREE1'];
 
 const without = (codes: string[], ...remove: string[]) => codes.filter((c) => !remove.includes(c));
 const swap = (codes: string[], from: string, to: string) => codes.map((c) => (c === from ? to : c));
@@ -93,11 +94,10 @@ describe('2026 curricula: complete valid plans', () => {
     expect(r.graduates).toBe(true);
     r.results.forEach((x) => {
       expect(x.met).toBe(true);
-      // The course limit is a maximum, so it has room to spare
-      if (x.id !== 'courseLimit') expect(x.have).toBe(x.need);
+      expect(x.have).toBe(x.need);
     });
     expect(r.results.map((x) => x.id)).toEqual([
-      'cs', 'hss', 'economics', 'capstone', 'courseLimit', 'breadth', 'depth', 'sciMath', 'techElectives',
+      'cs', 'hss', 'economics', 'capstone', 'courseCount', 'breadth', 'depth', 'sciMath', 'techElectives',
     ]);
     expect(r.designation).toBe('EE');
     expect(r.curriculumId).toBe('ele-2026');
@@ -108,8 +108,7 @@ describe('2026 curricula: complete valid plans', () => {
     expect(r.graduates).toBe(true);
     r.results.forEach((x) => {
       expect(x.met).toBe(true);
-      // The course limit is a maximum, so it has room to spare
-      if (x.id !== 'courseLimit') expect(x.have).toBe(x.need);
+      expect(x.have).toBe(x.need);
     });
     expect(r.designation).toBe('CE');
   });
@@ -150,7 +149,7 @@ describe('2026 curricula: breadth and depth', () => {
     // A: 3 kernels + 2 depth (+3 more A for technical electives); B: kernel + 1 other
     const plan = [
       'ECE313', 'ECE314', 'ECE318', 'ECE311', 'ECE330', 'ECE412', 'ECE410',
-      'ECE422', 'ECE424', 'ECE427', 'ECE357', ...BASICS,
+      'ECE422', 'ECE424', 'ECE427', 'ECE357', ...BASICS, 'FREE1', 'FREE2',
     ];
     const r = run(ele2026, plan);
     expect(result(r, 'breadth').met).toBe(true);
@@ -163,7 +162,7 @@ describe('2026 curricula: breadth and depth', () => {
     // A kernels 313/314/318 (breadth) + 320/331 (depth); B kernels 311 (breadth) + 316 (depth) + 410
     const plan = [
       'ECE313', 'ECE314', 'ECE318', 'ECE311', 'ECE320', 'ECE331', 'ECE316', 'ECE410',
-      'ECE422', 'ECE424', 'ECE427', 'ECE357', ...BASICS,
+      'ECE422', 'ECE424', 'ECE427', 'ECE357', ...BASICS, 'FREE1',
     ];
     const r = run(ele2026, plan);
     expect(result(r, 'breadth')).toMatchObject({ met: true, have: 4, need: 4 });
@@ -186,7 +185,7 @@ describe('2026 curricula: technical electives', () => {
   });
 
   it('10 group courses gives 2 of 3 technical electives', () => {
-    const r = run(ele2026, without(EE_PLAN, 'ECE427'));
+    const r = run(ele2026, swap(EE_PLAN, 'ECE427', 'FREE2'));
     expect(result(r, 'techElectives')).toMatchObject({ met: false, have: 2, need: 3 });
     expect(result(r, 'breadth').met).toBe(true);
     expect(result(r, 'depth').met).toBe(true);
@@ -221,7 +220,8 @@ describe('2026 curricula: custom courses with a group', () => {
 
 describe('2026 curricula: science/math is counted once (strict)', () => {
   // Only sci/math course is ECE302, which is also the only Group B kernel.
-  const base = without(swap(EE_PLAN, 'ECE311', 'ECE302'), 'ECE357');
+  // FREE2 stands where the other sci/math course was, so there are still 20.
+  const base = swap(swap(EE_PLAN, 'ECE311', 'ECE302'), 'ECE357', 'FREE2');
 
   it('ECE302 needed as the only B kernel does not also count as sci/math', () => {
     const r = run(ele2026, base);
@@ -233,7 +233,7 @@ describe('2026 curricula: science/math is counted once (strict)', () => {
 
   it('becomes met when a second B kernel lets ECE302 move to sci/math', () => {
     // ECE302 is placed first so breadth seats it first and sci/math must re-seat it
-    const plan = ['ECE302', ...without(base, 'ECE302'), 'ECE316'];
+    const plan = ['ECE302', ...without(swap(base, 'FREE2', 'ECE316'), 'ECE302')];
     const r = run(ele2026, plan);
     expect(result(r, 'breadth').met).toBe(true);
     expect(result(r, 'sciMath')).toMatchObject({ met: true, have: 1, need: 1 });
@@ -243,7 +243,7 @@ describe('2026 curricula: science/math is counted once (strict)', () => {
   });
 
   it('becomes met when a group-less sci/math course is added', () => {
-    const r = run(ele2026, [...base, 'ECE357']);
+    const r = run(ele2026, swap(base, 'FREE2', 'ECE357'));
     expect(result(r, 'breadth').met).toBe(true);
     expect(result(r, 'sciMath')).toMatchObject({ met: true, have: 1, need: 1 });
     expect(r.graduates).toBe(true);
@@ -442,13 +442,13 @@ describe('evaluate(ecePre2026) results', () => {
   it('lists results in requirement order with have/need on an empty grid', () => {
     const r = evaluate(ecePre2026, { courses: {}, coursesOnGrid: { ...emptyGrid }, coursesUsed: {} });
     expect(r.results.map((x) => x.id)).toEqual([
-      'cs', 'hss', 'economics', 'capstone', 'courseLimit', 'breadth', 'depth', 'sciMath', 'techElectives',
+      'cs', 'hss', 'economics', 'capstone', 'courseCount', 'breadth', 'depth', 'sciMath', 'techElectives',
     ]);
     expect(r.results.map((x) => [x.have, x.need])).toEqual([
       [0, 4], [0, 2], [0, 1], [0, 1], [0, 20], [0, 4], [0, 4], [0, 1], [0, 3],
     ]);
-    // Only the course limit is met on an empty grid
-    expect(r.results.filter((x) => x.met).map((x) => x.id)).toEqual(['courseLimit']);
+    // Nothing is met on an empty grid
+    expect(r.results.filter((x) => x.met)).toEqual([]);
     expect(r.graduates).toBe(false);
     expect(r.designation).toBeNull();
     expect(r.depthGroups).toEqual([]);
@@ -475,6 +475,7 @@ describe('evaluate(ecePre2026) results', () => {
     SM: { name: 'SM', isSciMath: true },
     ECE472: { name: 'ECE472' },
     ECE496: { name: 'ECE496' }, ECE497: { name: 'ECE497' },
+    FREE: { name: 'Free elective' },
   };
   const preAll = Object.keys(preCourses);
 
@@ -485,7 +486,7 @@ describe('evaluate(ecePre2026) results', () => {
       ['hss', 2, 2, true],
       ['economics', 1, 1, true],
       ['capstone', 1, 1, true],
-      ['courseLimit', 19, 20, true],
+      ['courseCount', 20, 20, true],
       ['breadth', 4, 4, true],
       ['depth', 4, 4, true],
       ['sciMath', 1, 1, true],
@@ -498,8 +499,9 @@ describe('evaluate(ecePre2026) results', () => {
   });
 
   it('one unmet requirement means graduates is false', () => {
-    const r = evaluate(ecePre2026, build(without(preAll, 'B4'), preCourses));
+    const r = evaluate(ecePre2026, build(swap(preAll, 'B4', 'FREE2'), preCourses));
     expect(result(r, 'breadth')).toMatchObject({ met: false, have: 3, need: 4 });
+    expect(r.results.filter((x) => !x.met).map((x) => x.id)).toEqual(['breadth']);
     expect(r.graduates).toBe(false);
     expect(r.designation).toBeNull();
   });
@@ -817,7 +819,7 @@ describe('2026 data sanity', () => {
   });
 });
 
-describe('extra (EXT) courses and the course limit', () => {
+describe('extra (EXT) courses and the course count', () => {
   const extra = (...codes: string[]): CourseList =>
     Object.fromEntries(codes.map((c) => [c, { ...makeCourse(c), isExtra: true }]));
   const fillers = (n: number) => Array.from({ length: n }, (_, i) => `FILL${i}`);
@@ -846,28 +848,35 @@ describe('extra (EXT) courses and the course limit', () => {
     expect(result(run(ele2026, ['ECE496', 'ECE497'], extra('ECE497')), 'capstone').met).toBe(false);
   });
 
-  it('20 courses pass the limit and 21 fail it', () => {
-    expect(result(run(ecePre2026, fillers(20)), 'courseLimit')).toMatchObject({ have: 20, need: 20, met: true });
-    expect(result(run(ecePre2026, fillers(21)), 'courseLimit')).toMatchObject({ have: 21, need: 20, met: false });
+  it('needs exactly 20 courses: 19 and 21 fail', () => {
+    expect(result(run(ecePre2026, fillers(19)), 'courseCount')).toMatchObject({ have: 19, need: 20, met: false });
+    expect(result(run(ecePre2026, fillers(20)), 'courseCount')).toMatchObject({ have: 20, need: 20, met: true });
+    expect(result(run(ecePre2026, fillers(21)), 'courseCount')).toMatchObject({ have: 21, need: 20, met: false });
   });
 
-  it('21 courses with one EXT pass the limit', () => {
+  it('a plan with everything but the 20th course does not graduate', () => {
+    const r = run(ele2026, without(EE_PLAN, 'FREE1'));
+    expect(r.results.filter((x) => !x.met).map((x) => x.id)).toEqual(['courseCount']);
+    expect(r.graduates).toBe(false);
+  });
+
+  it('21 courses with one EXT meet the count', () => {
     const r = run(ecePre2026, fillers(21), extra('FILL0'));
-    expect(result(r, 'courseLimit')).toMatchObject({ have: 20, met: true });
+    expect(result(r, 'courseCount')).toMatchObject({ have: 20, met: true });
   });
 
-  it('XX courses count toward the limit', () => {
+  it('XX courses count toward the total', () => {
     const coursesOnGrid = { ...emptyGrid } as CoursesOnGrid;
     const codes = fillers(21);
     codes.forEach((c, i) => {
       coursesOnGrid[(i < 20 ? SLOTS[i] : 'XX.1') as GridPositionBase] = c;
     });
     const r = evaluate(ecePre2026, { courses: {}, coursesOnGrid, coursesUsed: {} });
-    expect(result(r, 'courseLimit')).toMatchObject({ have: 21, met: false });
+    expect(result(r, 'courseCount')).toMatchObject({ have: 21, met: false });
   });
 
   it('is in both 2026 programs too', () => {
-    expect(ele2026.requirements.some((r) => r.id === 'courseLimit')).toBe(true);
-    expect(cpe2026.requirements.some((r) => r.id === 'courseLimit')).toBe(true);
+    expect(ele2026.requirements.some((r) => r.id === 'courseCount')).toBe(true);
+    expect(cpe2026.requirements.some((r) => r.id === 'courseCount')).toBe(true);
   });
 });

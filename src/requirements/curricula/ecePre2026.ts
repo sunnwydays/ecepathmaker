@@ -44,14 +44,14 @@ export const commonRules: Rule[] = [
     years: ["4", "5"],
   },
   {
-    id: "courseLimit",
+    id: "courseCount",
     showProgress: true,
-    label: "Course limit",
+    label: "Course count",
     tooltip:
-      "At most 20 courses count toward the degree. Mark any others as extra (EXT) on the card. EXT courses only count toward minors and certificates",
+      "The degree takes 20 upper-year courses, one of them a free elective. Mark any others as extra (EXT) on the card. EXT courses only count toward minors and certificates",
     section: "basics",
-    type: "maxCourses",
-    max: 20,
+    type: "total",
+    count: 20,
   },
 ];
 

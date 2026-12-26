@@ -54,9 +54,6 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
   problems = [],
   onFind,
 }) => {
-  const isEmpty =
-    !problems.length &&
-    result.results.every((r) => r.id === "courseLimit" || r.have === 0);
   const basics = result.results.filter((r) => r.section === "basics");
   const groupResults = result.results.filter((r) => r.section === "groups");
 
@@ -64,6 +61,19 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
     curriculum.designation.type === "derived" ? "CE/EE" : "Program";
   const rowClass = "flex items-center gap-1 max-w-72 whitespace-nowrap";
   const muted = "text-neutral-500 dark:text-gray-400";
+
+  const unmet = result.results.filter((r) => !r.met);
+  const stillNeeded = (r: RequirementResult) => {
+    if (r.id === "courseCount") {
+      const n = Math.abs(r.need - r.have);
+      const courses = n === 1 ? "course" : "courses";
+      if (r.have > r.need) return `${n} fewer ${courses}, or mark extras as EXT`;
+      return unmet.length > 1
+        ? `${n} more ${courses} in total`
+        : `${n} more ${courses}, such as a free elective`;
+    }
+    return r.need > 1 ? `${r.need - r.have} more ${r.label}` : r.label;
+  };
 
   const renderResult = (r: RequirementResult) => {
     const wanted = !r.met && onFind && filtersFor(r.id, curriculum, result);
@@ -262,28 +272,15 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
             🎓 You graduate
             {problems.length > 0 && ", once the courses below are sorted out"}
           </h2>
-        ) : isEmpty ? (
-          <h2 className="text-2xl font-semibold text-neutral-500 dark:text-gray-300">
-            Add courses to see if you graduate
-          </h2>
         ) : (
           <h2 className="text-2xl font-semibold text-comp3">
             😅 You are not graduating with this one
           </h2>
         )}
-        {!result.graduates && !isEmpty && (
+        {!result.graduates && (
           <p className="mt-2 text-center" data-testid="still-needed">
             Still needed:{" "}
-            {result.results
-              .filter((r) => !r.met)
-              .map((r) =>
-                r.id === "courseLimit"
-                  ? `${r.have - r.need} fewer courses, or mark extras as EXT`
-                  : r.need > 1
-                    ? `${r.need - r.have} more ${r.label}`
-                    : r.label
-              )
-              .join(", ")}
+            {unmet.map(stillNeeded).join(", ")}
           </p>
         )}
         {problems.length > 0 && (

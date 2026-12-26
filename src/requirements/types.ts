@@ -29,8 +29,8 @@ export type Rule = RuleBase &
       { type: "count"; where: Selector; min: number }
     | // At least one of these course codes is on the grid.
       { type: "courses"; anyOf: string[] }
-    | // At most `max` courses on the grid for degree credit (EXT not counted).
-      { type: "maxCourses"; max: number }
+    | // Exactly `count` courses on the grid for degree credit, EXT not counted.
+      { type: "total"; count: number }
     | // Both halves of one pair, in different terms of the same eligible year.
       { type: "capstone"; pairs: [string, string][]; years: string[] }
     | // Pre-2026 breadth: `kernelAreas` kernel courses, each in a different
