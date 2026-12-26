@@ -584,7 +584,7 @@ const MagellanView: FC = () => {
                   key={row.code}
                   {...row}
                   name={courseName(row.code) ?? courses[row.code]?.name}
-                  early={Boolean(coursesUsed[row.code])}
+                  early={coursesUsed[row.code]?.startsWith("XX.") ?? false}
                   onToggle={() => toggleTakenOff(row.code)}
                 />
               ))}
