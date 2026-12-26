@@ -100,7 +100,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "Can I add courses using the keyboard? / How can I quickly add courses copying another format (e.g. Magellan)?",
-        answer: "Type the course code into the search box above the courses and press enter! For example, typing 'ECE344' and pressing enter when you have a blank grid will put ECE344 onto the first slot. Also works for non-text filters, such as stream."
+        answer: "From Magellan: click Import from Magellan above the grid and paste your whole View Profile page. It replaces the courses on your grid, and you can undo it. By keyboard: type the course code into the search box above the courses and press enter! For example, typing 'ECE344' and pressing enter when you have a blank grid will put ECE344 onto the first slot. Also works for non-text filters, such as stream."
     },
     {
         question: "How do I update a course (e.g. change the colour)?",
