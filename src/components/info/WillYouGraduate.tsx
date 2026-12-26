@@ -222,7 +222,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
               {...otherChartSettings}
             />
           ) : (
-            <p className="text-neutral3 italic select-none">
+            <p className={`italic select-none ${muted}`}>
               No courses in any {word.toLowerCase()} yet
             </p>
           )}
@@ -238,7 +238,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
                   </span>
                   <span className="font-semibold">:</span>{" "}
                   {list.length === 0 ? (
-                    <span className="text-neutral3">none</span>
+                    <span className={muted}>none</span>
                   ) : (
                     list.map((c, i) => (
                       <Fragment key={c.code}>
@@ -257,7 +257,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
             {curriculum.groups.some((g) =>
               result.groupCourses[g.id].some((c) => c.kernel)
             ) && (
-              <li className="text-neutral3">
+              <li className={muted}>
                 <b className="font-semibold underline">Underlined</b> = kernel
               </li>
             )}
