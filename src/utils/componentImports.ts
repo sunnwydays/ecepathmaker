@@ -2,6 +2,7 @@
 export { default as CourseForm } from "../components/forms/CourseForm";
 export { default as CurriculumPicker } from "../components/forms/CurriculumPicker";
 export { default as Filter } from "../components/forms/Filter";
+export { default as ImportMagellan } from "../components/forms/ImportMagellan";
 export { default as LoadLayout } from "../components/forms/LoadLayout";
 export { default as ViewToggle } from "../components/forms/ViewToggle";
 

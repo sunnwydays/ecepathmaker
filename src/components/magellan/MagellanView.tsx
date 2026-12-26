@@ -22,6 +22,7 @@ import {
   AreaCourse,
   BOXES,
   buildMagellanForm,
+  ENTERED_KEY,
   readYears,
   saveYears,
   plannedInArea,
@@ -46,9 +47,8 @@ const SHOW = [
 ] as const;
 type Show = (typeof SHOW)[number]["id"];
 
-// Which courses the student has already entered in Magellan, with the session
-// they were entered for: moving a course to another term unticks it.
-const ENTERED_KEY = "magellanEntered";
+// Kept with the session each course was entered for: moving a course to another
+// term unticks it.
 type Entered = Record<string, string>;
 const readEntered = (): Entered => {
   try {

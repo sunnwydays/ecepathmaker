@@ -54,6 +54,9 @@ export const readYears = (extended: boolean): StudyYears => {
 export const saveYears = (extended: boolean, years: StudyYears) =>
   localStorage.setItem(extended ? EXTENDED_YEARS_KEY : YEARS_KEY, JSON.stringify(years));
 
+// Which courses are already entered in Magellan, and for which session
+export const ENTERED_KEY = "magellanEntered";
+
 export interface TypedCourse {
   code: string;
   name: string;

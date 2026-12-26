@@ -21,15 +21,19 @@ export interface ApplyPlanResult {
 /**
  * Writes a plan onto a copy of the grid. Only the terms in the plan are
  * replaced; the others (XX, locked terms) stay as they are.
+ * With keepInvalid, a course in a term it does not fit is loaded anyway, and
+ * the grid marks it. Otherwise it is left out with a warning.
  */
 export const applyPlan = ({
   plan,
   courses,
   coursesOnGrid,
+  keepInvalid = false,
 }: {
   plan: PlanTerms;
   courses: CourseList;
   coursesOnGrid: CoursesOnGrid;
+  keepInvalid?: boolean;
 }): ApplyPlanResult => {
   const grid = FIFTH_TERMS.some((term) => plan[term])
     ? withFifthYear(coursesOnGrid)
@@ -60,7 +64,7 @@ export const applyPlan = ({
         return;
       }
       // A course offered in only one term never goes into the other one
-      if (term !== "XX") {
+      if (term !== "XX" && !keepInvalid) {
         const fall = term.endsWith("F");
         if (courses[code].onlyF && !fall) {
           warnings.push(`${code} is F only, so it was not loaded into ${term}`);
@@ -94,7 +98,7 @@ export const applyPlan = ({
 
   // The same prerequisite check the Maker uses to grey out a card. A course
   // that fails it is removed, which can break a course that needs it, so repeat
-  for (;;) {
+  while (!keepInvalid) {
     const used = buildUsed();
     const bad: [GridPositionBase, string][] = [];
     PLAN_TERMS.forEach((term) => {

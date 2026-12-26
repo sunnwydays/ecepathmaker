@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { CircleHelp } from "lucide-react";
+import { CircleHelp, ClipboardPaste } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { CourseCardProps } from "../types/types";
 import {
   CourseForm,
   CourseGrid,
+  ImportMagellan,
   LoadLayout,
   MagellanView,
   SaveLayout,
@@ -38,6 +39,8 @@ const Maker = () => {
     setShowGuide(show);
     localStorage.setItem(GUIDE_KEY, String(!show));
   };
+
+  const [showImport, setShowImport] = useState(false);
 
   // In the URL so that a reload halfway through filling in Magellan stays here
   const [searchParams, setSearchParams] = useSearchParams();
@@ -75,19 +78,33 @@ const Maker = () => {
             setSearchParams(id === "magellan" ? { view: id } : {}, { replace: true })
           }
         />
-        {view === "grid" && !showGuide && (
-          <button
-            type="button"
-            onClick={() => toggleGuide(true)}
-            className={`gap-2 text-sm dark:text-gray-50 ${iconButton}`}
-          >
-            <CircleHelp aria-hidden className="size-4" />
-            How it works
-          </button>
+        {view === "grid" && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={showImport}
+              onClick={() => setShowImport(!showImport)}
+              className={`gap-2 text-sm dark:text-gray-50 ${iconButton}`}
+            >
+              <ClipboardPaste aria-hidden className="size-4" />
+              Import from Magellan
+            </button>
+            {!showGuide && (
+              <button
+                type="button"
+                onClick={() => toggleGuide(true)}
+                className={`gap-2 text-sm dark:text-gray-50 ${iconButton}`}
+              >
+                <CircleHelp aria-hidden className="size-4" />
+                How it works
+              </button>
+            )}
+          </div>
         )}
       </div>
       {/* Hidden, not unmounted, so the filters are still set on the way back */}
       <div className={view === "grid" ? "" : "hidden"}>
+        {showImport && <ImportMagellan onClose={() => setShowImport(false)} />}
         {showGuide && <GettingStarted onDismiss={() => toggleGuide(false)} />}
         <CourseGrid
           setCustomInfo={setCustomInfo}
