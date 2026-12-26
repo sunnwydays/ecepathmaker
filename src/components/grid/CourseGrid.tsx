@@ -37,13 +37,14 @@ import { getValidYearTerms } from "../../utils/getValidYearTerms";
 import { getYearTerm } from "../../utils/getYearTerm";
 import { toSession } from "../../utils/magellan";
 import { useStudyYears } from "../../utils/useStudyYears";
-import Announcement from "../info/Announcement";
+import { useNotify } from "../info/Notices";
 import NoCourses from "../info/NoCourses";
 import { defaultFilters } from "../../utils/defaultFilters";
 import { buttonSecondary, textLink } from "../../styles/ui";
 import { addDependencies } from "../../utils/utilImports";
 import { explainTerm, findGridProblems, termName } from "../../utils/gridProblems";
-import { Notice, useQuickAdd } from "../../utils/useQuickAdd";
+import { useQuickAdd } from "../../utils/useQuickAdd";
+import { useRestorePlan } from "../../utils/useRestorePlan";
 import TextInput from "../forms/TextInput";
 import { emptyGrid, filterCourses } from "../../utils/utilImports";
 import { evaluate, getMembership, hasFlag } from "../../requirements/evaluate";
@@ -51,7 +52,6 @@ import { useCurriculum, useLayoutContext } from "../layout/Layout";
 import { clearExtra, toggleExtra } from "../../utils/extraCourses";
 
 const XX_LABEL = "XX · Before 3rd yr";
-const NOTICE_MS = 4000;
 const FIVE_COLUMNS = [1, 2, 3, 4, 5];
 const SIX_COLUMNS = [1, 2, 3, 4, 5, 6];
 
@@ -136,14 +136,8 @@ const CourseGrid: FC<CourseGridProps> = ({
     [courses, coursesUsed, coursesOnGrid]
   );
 
-  // Something to tell the user, shown for a few seconds
-  const [notice, setNotice] = useState<Notice | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
-  const refuse = (message: string) => setNotice({ success: false, message });
+  const notify = useNotify();
+  const refuse = (message: string) => notify({ message });
 
   // Takes a course off the grid, unless another course there needs it.
   // Returns whether it was removed.
@@ -173,7 +167,7 @@ const CourseGrid: FC<CourseGridProps> = ({
   const addCourse = (code: string) => {
     const result = add(code);
     if (result.success) setLanded(code);
-    setNotice(result);
+    notify(result);
   };
 
   const handleDragStart = (e: DragStartEvent) => {
@@ -243,30 +237,9 @@ const CourseGrid: FC<CourseGridProps> = ({
     }));
   };
 
-  // Clear goes straight through; the announcement offers Undo for a few seconds
-  const UNDO_MS = 5000;
-  const [undo, setUndo] = useState<{
-    courses: typeof courses;
-    coursesUsed: typeof coursesUsed;
-    coursesOnGrid: typeof coursesOnGrid;
-  } | null>(null);
-  useEffect(() => {
-    if (!undo) return;
-    const timer = setTimeout(() => setUndo(null), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [undo]);
-
-  const undoClear = () => {
-    if (!undo) return;
-    setCourses(undo.courses);
-    setCoursesUsed(undo.coursesUsed);
-    setCoursesOnGrid(undo.coursesOnGrid);
-    setUndo(null);
-  };
-
+  // Clear goes straight through and offers Undo
+  const restorePlan = useRestorePlan();
   const clearGrid = () => {
-    setUndo({ courses, coursesUsed, coursesOnGrid });
-
     setCoursesUsed(() => {
       const posMap: CoursesUsed = {};
       Object.keys(courses).forEach((courseCode) => (posMap[courseCode] = ""));
@@ -274,10 +247,14 @@ const CourseGrid: FC<CourseGridProps> = ({
     });
     setCoursesOnGrid(hasFifthYear(coursesOnGrid) ? withFifthYear(emptyGrid) : emptyGrid);
     setCourses((prev) => clearExtra(prev, Object.keys(prev)));
+    notify({
+      success: true,
+      message: "Grid cleared",
+      action: { label: "Undo", onClick: restorePlan },
+    });
   };
 
   const screenshotRef = createRef<HTMLDivElement>();
-  const [screenshotFailed, setScreenshotFailed] = useState(false);
 
   const handleCapture = async () => {
     if (!screenshotRef.current) return;
@@ -291,8 +268,7 @@ const CourseGrid: FC<CourseGridProps> = ({
       link.click();
     } catch (error) {
       console.error('Could not generate layout screenshot', error);
-      setScreenshotFailed(true);
-      setTimeout(() => setScreenshotFailed(false), 2000);
+      notify({ message: "Could not take the screenshot" });
     }
   };
 
@@ -453,14 +429,14 @@ const CourseGrid: FC<CourseGridProps> = ({
             </button>
             <button
               onClick={handleCapture}
-              className={`${buttonSecondary} flex-1 text-green3 dark:text-green2`}
+              className={`${buttonSecondary} flex-1 text-green4 dark:text-green1`}
             >
               Screenshot
             </button>
             <button
               onClick={clearGrid}
               data-testid="clear-grid"
-              className={`${buttonSecondary} flex-1 text-comp3 dark:text-comp2`}
+              className={`${buttonSecondary} flex-1 text-comp4 dark:text-comp1`}
             >
               Clear
             </button>
@@ -474,7 +450,7 @@ const CourseGrid: FC<CourseGridProps> = ({
             className="mt-3"
             onSubmit={(e) => {
               e.preventDefault();
-              setNotice(addOnlyMatch());
+              notify(addOnlyMatch());
             }}
           >
             <TextInput
@@ -578,22 +554,11 @@ const CourseGrid: FC<CourseGridProps> = ({
         </DragOverlay>,
         document.body
       )}
-      {notice && (
-        <Announcement success={notice.success} duration={NOTICE_MS}>
-          {notice.message}
-        </Announcement>
-      )}
-      {undo && (
-        <Announcement success duration={UNDO_MS} action={{ label: "Undo", onClick: undoClear }}>
-          Grid cleared
-        </Announcement>
-      )}
-      {screenshotFailed && <Announcement>Could not take the screenshot</Announcement>}
       <Filter
         filters={filters}
         setFilters={setFilters}
         hideSearch
-        onSubmit={() => setNotice(addOnlyMatch())}
+        onSubmit={() => notify(addOnlyMatch())}
       />
       <WillYouGraduate
         result={result}

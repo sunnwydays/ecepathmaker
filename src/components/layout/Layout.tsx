@@ -19,6 +19,7 @@ import { applyCourseUpdates, refreshDependencies } from "../../utils/applyCourse
 import { saveCourses, saveCoursesOnGrid, saveCoursesVersion, saveCoursesUsed, saveCurriculum, saveDependencies, saveShowSixth, saveLayouts, saveMagellanEntered, saveMagellanYears } from "../../firebase/firestore";
 import { auth } from "../../firebase/firebase";
 import { Entered, readEntered, readYears, SavedYears, storeEntered, storeYears } from "../../utils/magellan";
+import { NoticeProvider } from "../info/Notices";
 import Seo from "../seo/Seo";
 import { getCurriculum } from "../../requirements/curricula";
 import { Curriculum } from "../../requirements/types";
@@ -104,8 +105,13 @@ function initCourseData() {
   return applyCourseUpdates({ courses, coursesUsed, version });
 }
 
-const Layout: FC<LayoutProps> = ({ children }) => {
-  
+const Layout: FC<LayoutProps> = ({ children }) => (
+  <NoticeProvider>
+    <PlanLayout>{children}</PlanLayout>
+  </NoticeProvider>
+);
+
+const PlanLayout: FC<LayoutProps> = ({ children }) => {
   // courses, coursesUsed and coursesVersion are loaded together so stored
   // data can be brought up to date with the default course list
   const [initial] = useState(initCourseData);

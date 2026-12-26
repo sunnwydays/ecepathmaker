@@ -6,11 +6,7 @@ import { explainTerm } from "./gridProblems";
 import { studyTerms } from "./emptyGrid";
 import { getTakeTerms } from "./courseStatus";
 import { useAddToGrid } from "./useAddToGrid";
-
-export interface Notice {
-  message: string;
-  success: boolean;
-}
+import type { Notice } from "../components/info/Notices";
 
 /** Adds courses to the earliest valid slot, without dragging. */
 export const useQuickAdd = (
