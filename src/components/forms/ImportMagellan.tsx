@@ -1,13 +1,18 @@
 import { FC, FormEvent, useState } from "react";
 import { X } from "lucide-react";
-import { buttonPrimary, buttonSecondary, iconButton, input, panel } from "../../styles/ui";
+import { buttonPrimary, buttonSecondary, iconButton, input, panel, textError } from "../../styles/ui";
 import { CourseList, CoursesOnGrid } from "../../types/types";
 import { hasFifthYear } from "../../utils/emptyGrid";
 import { importMagellan } from "../../utils/importMagellan";
-import { yearsFor } from "../../utils/magellan";
+import { sessionLabel, toSession, yearsFor } from "../../utils/magellan";
 import { useLayoutContext } from "../layout/Layout";
 
-type Result = { placed: number; notes: string[]; undo: () => void } | "nothing" | null;
+type Result =
+  | { placed: number; notes: string[]; undo: () => void }
+  // Where third year was set to start, for a profile with nothing for the grid
+  | { thirdStarts: string }
+  | "nothing"
+  | null;
 
 /** Fills the grid from the text of Magellan's profile page */
 const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -47,6 +52,12 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
       setResult("nothing");
       return;
     }
+    if (imported.kind === "coreOnly") {
+      setMagellanYears((prev) => ({ ...prev, usual: imported.years }));
+      setText("");
+      setResult({ thirdStarts: sessionLabel(toSession("3F", imported.years)) });
+      return;
+    }
 
     const kind = hasFifthYear(imported.coursesOnGrid) ? "extended" : "usual";
     const before = {
@@ -84,7 +95,17 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
       >
         <X className="size-4" />
       </button>
-      {result && result !== "nothing" ? (
+      {result && result !== "nothing" && "thirdStarts" in result ? (
+        <div role="status" className="flex flex-col items-start gap-3 text-sm">
+          <p>
+            Your profile only has first- and second-year courses so far, so there is nothing to
+            put on the grid yet. 3rd year is set to start in {result.thirdStarts}.
+          </p>
+          <button type="button" onClick={onClose} className={buttonPrimary}>
+            Start planning
+          </button>
+        </div>
+      ) : result && result !== "nothing" ? (
         <div role="status" className="text-sm">
           <div className="flex flex-wrap items-center gap-4">
             <p className="font-medium">
@@ -133,7 +154,7 @@ const ImportMagellan: FC<{ onClose: () => void }> = ({ onClose }) => {
             </span>
           </div>
           {result === "nothing" && (
-            <p role="status" className="text-sm text-comp3 dark:text-comp1">
+            <p role="status" className={textError}>
               No courses found. Copy the Course List on the View Profile page, including the session numbers (like 20269).
             </p>
           )}

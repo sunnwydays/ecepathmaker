@@ -2,10 +2,12 @@ import mockCourses from "../../data/mockCourses";
 import { magellanProfile } from "../../test-utils/magellanProfile";
 import { CourseList } from "../../types/types";
 import { emptyGrid } from "../emptyGrid";
-import { importMagellan } from "../importMagellan";
+import { importMagellan, MagellanImport } from "../importMagellan";
 
-const run = (text: string, courses: CourseList = mockCourses) =>
+const load = (text: string, courses: CourseList = mockCourses) =>
   importMagellan(text, { courses, coursesOnGrid: emptyGrid });
+// For profiles with courses for the grid
+const run = (...args: Parameters<typeof load>) => load(...args) as MagellanImport | null;
 const term = (result: ReturnType<typeof run>, name: string) =>
   Object.entries(result!.coursesOnGrid)
     .filter(([slot, code]) => slot.startsWith(name) && code)
@@ -93,6 +95,13 @@ describe("importMagellan", () => {
     );
     expect(result!.placed).toBe(1);
     expect(result!.warnings).toEqual([expect.stringContaining("XYZ100 (Fall 2023)")]);
+  });
+
+  it("dates third year from a profile with only core courses", () => {
+    const secondYear = list("20249\tMAT188H1 F", "A", "20259\tECE244H1 F", "B", "20261\tECE297H1 S", "C");
+    expect(load(secondYear)).toEqual({ kind: "coreOnly", years: { third: 2026, fourth: 2028 } });
+    const firstYear = list("20269\tMAT188H1 F", "A", "20271\tECE110H1 S", "B");
+    expect(load(firstYear)).toEqual({ kind: "coreOnly", years: { third: 2028, fourth: 2030 } });
   });
 
   it("finds nothing in other text", () => {

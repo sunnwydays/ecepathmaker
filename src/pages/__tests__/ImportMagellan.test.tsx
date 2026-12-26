@@ -50,6 +50,20 @@ describe('importing from Magellan', () => {
         expect(JSON.stringify({ ...localStorage })).not.toMatch(/Jane|1000000000/);
     });
 
+    it.each([
+        ['second', '20259\tECE244H1 F\nProgramming Fundamentals', 'Fall 2026'],
+        ['first', '20269\tECE110H1 F\nElectrical Fundamentals', 'Fall 2028'],
+    ])('sets the years for a %s-year student, without touching the grid', (_, course, starts) => {
+        localStorage.setItem('coursesOnGrid', JSON.stringify({ ...emptyGrid, '4F.2': 'ECE302' }));
+        renderMaker();
+        importText(`Course List\n${course}\nGraduation Requirements`);
+        expect(screen.getByText(new RegExp(`3rd year is set to start in ${starts}`))).toBeInTheDocument();
+        expect(grid()).toHaveTextContent(`3F · ${starts.slice(-4)}9`);
+        expect(within(grid()).getByText('ECE302')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Start planning' }));
+        expect(screen.queryByTestId('import-magellan')).not.toBeInTheDocument();
+    });
+
     it('says when there is nothing to import, and leaves the grid alone', () => {
         renderMaker();
         importText('hello');

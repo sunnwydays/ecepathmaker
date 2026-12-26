@@ -91,10 +91,17 @@ export const parseMagellanProfile = (text: string): MagellanProfile => {
 };
 
 export interface MagellanImport extends ApplyPlanResult {
+  kind: "plan";
   courses: CourseList;
   years: StudyYears;
   // The session of every placed course, as the Magellan view will show it
   entered: Record<string, string>;
+}
+
+/** A profile from before third year: nothing for the grid, but it dates the years */
+export interface CoreOnlyImport {
+  kind: "coreOnly";
+  years: StudyYears;
 }
 
 /** The September a session's study year began in */
@@ -108,13 +115,13 @@ const describe = (session: string) =>
 /**
  * Puts a pasted Magellan profile on an empty grid. Magellan only has calendar
  * sessions, so third year is the first year with more upper-year than core
- * courses, and years without courses (PEY) are skipped. Returns null when the
- * text has no courses for the grid.
+ * courses, and years without courses (PEY) are skipped. Returns null when no
+ * course is recognised.
  */
 export const importMagellan = (
   text: string,
   current: { courses: CourseList; coursesOnGrid: CoursesOnGrid }
-): MagellanImport | null => {
+): MagellanImport | CoreOnlyImport | null => {
   const profile = parseMagellanProfile(text);
   const listed = profile.courses.filter(({ code }) => !isPey(code));
   const isCore = (code: string) =>
@@ -196,7 +203,16 @@ export const importMagellan = (
   // Summer courses take what the term has left
   summer.forEach(([term, code]) => put(term, code));
 
-  if (!Object.keys(plan).length) return null;
+  // Only core courses were listed, if any
+  if (!Object.keys(plan).length) {
+    if (!listed.length) return null;
+    const last = Math.max(...listed.map(({ session }) => studyYear(session)));
+    const secondYear = listed.some(
+      ({ code, session }) => studyYear(session) === last && code[3] === "2"
+    );
+    const next = last + (secondYear ? 1 : 2);
+    return { kind: "coreOnly", years: { third: next, fourth: next + 2 } };
+  }
 
   // A year still to come is after PEY, unless PEY is already behind
   const pey = profile.courses.filter(({ code }) => isPey(code)).map(({ session }) => studyYear(session));
@@ -216,6 +232,7 @@ export const importMagellan = (
   );
 
   return {
+    kind: "plan",
     ...applied,
     warnings: [...notes, ...applied.warnings],
     // A course that left the grid must not keep its extra flag
