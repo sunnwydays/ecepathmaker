@@ -11,7 +11,7 @@ import { useDarkMode } from "../../utils/utilImports";
 import { FilterState } from "../../types/types";
 import { filtersFor } from "../../requirements/findFilters";
 import { GridProblem } from "../../utils/gridProblems";
-import { groupHints, groupText } from "../../utils/planner/buildPrompt";
+import { groupHints, groupText, groupWord } from "../../utils/planner/buildPrompt";
 import { panelEdge, textLink } from "../../styles/ui";
 
 interface WillYouGraduateProps {
@@ -59,6 +59,8 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
 
   const designationLabel =
     curriculum.designation.type === "derived" ? "CE/EE" : "Program";
+  const word = groupWord(curriculum);
+  const plural = `${word.toLowerCase()}s`;
   const rowClass = "flex items-center gap-1 max-w-72 whitespace-nowrap";
   const muted = "text-neutral-500 dark:text-gray-400";
 
@@ -109,7 +111,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
     );
   };
 
-  // Indented note under a rule, e.g. which streams can be depth
+  // Indented note under a rule, e.g. which areas can be depth
   const renderNote = (label: string, groups: string[]) => (
     <li
       className={`ml-1 pl-3 border-l-2 border-neutral-300 dark:border-gray-600 text-sm ${muted}`}
@@ -121,7 +123,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
   const chartGroups = curriculum.groups.filter(
     (g) => result.groupCounts[g.id] > 0
   );
-  const streams = chartGroups.map((g) => g.label);
+  const labels = chartGroups.map((g) => g.label);
   const counts = chartGroups.map((g) => result.groupCounts[g.id]);
   const colors = chartGroups.map((g) => g.chartColor);
 
@@ -153,10 +155,10 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
                 {renderResult(r)}
                 {r.id === "depth" &&
                   result.depthGroups.length > 0 &&
-                  renderNote("Depth streams", result.depthGroups)}
+                  renderNote(`Depth ${plural}`, result.depthGroups)}
                 {r.id === "breadth" &&
                   result.breadthGroups.length > 0 &&
-                  renderNote("Other kernel streams", result.breadthGroups)}
+                  renderNote(`Other kernel ${plural}`, result.breadthGroups)}
               </Fragment>
             ))}
 
@@ -183,19 +185,19 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
         </div>
 
         <div>
-          <h3 className="text-lg font-semibold mb-1">Courses per stream</h3>
-          {streams.length > 0 ? (
+          <h3 className="text-lg font-semibold mb-1">Courses per {word.toLowerCase()}</h3>
+          {labels.length > 0 ? (
             <BarChart
             xAxis={[
               {
-                id: "streamCategories",
-                data: streams,
+                id: "groupCategories",
+                data: labels,
                 scaleType: "band",
                 colorMap: {
                   type: "ordinal",
                   colors: colors,
                 },
-                label: "Stream",
+                label: word,
                 labelStyle: {
                   fill: axisColor,
                 },
@@ -221,7 +223,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
             />
           ) : (
             <p className="text-neutral3 italic select-none">
-              No courses in any stream yet
+              No courses in any {word.toLowerCase()} yet
             </p>
           )}
           <ul className="mt-2 text-sm space-y-0.5">

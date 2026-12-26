@@ -9,7 +9,7 @@ import {
   getBackgroundColor,
   getOtherLabels,
   getPreqLabels,
-  getStreamLabels,
+  getGroupLabel,
   getGroupColor,
 } from "../../utils/utilImports";
 
@@ -49,7 +49,7 @@ const DETAIL_IN = "animate-in fade-in duration-150 delay-150 fill-mode-backwards
 const MakerCard: FC<MakerCardProps> = (props) => {
   const curriculum = useCurriculum();
   const textColor = getTextColor(props.color);
-  const streamLabels = getStreamLabels(props, curriculum);
+  const groupLabel = getGroupLabel(props, curriculum);
   const otherLabels = getOtherLabels(props, curriculum);
 
   const preqsToString = (preqs: (string | string[])[] | undefined): string => {
@@ -142,9 +142,9 @@ const MakerCard: FC<MakerCardProps> = (props) => {
           >
             {props.name}
           </p>
-          {streamLabels && (
+          {groupLabel && (
             <p className={compact ? "text-[10px] leading-tight" : ""}>
-              Stream: {streamLabels}
+              {groupLabel}
             </p>
           )}
           {otherLabels && (

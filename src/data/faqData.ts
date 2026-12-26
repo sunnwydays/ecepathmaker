@@ -30,7 +30,7 @@ export const courseFaqData: FAQ = [
     },
     {
         question: "What does it mean when a course can only count towards 2 things?",
-        answer: "A course can only count towards 1 minor and your stream requirement, or 2 minors. For example, if you want ECE345 to count to both AI and Robotics, it will not be considered as your stream 6 kernel."
+        answer: "A course can only count towards 1 minor and your area requirement, or 2 minors. For example, if you want ECE345 to count to both AI and Robotics, it will not be considered as your Area 6 kernel."
     },
     {
         question: "Do courses marked as EXT count towards minor requirements?",
@@ -57,7 +57,7 @@ const gettingStarted: FAQ = [
     },
     {
         question: "Which curriculum should I pick?",
-        answer: "If you were admitted before Fall 2026, use the six-area option. If you were admitted in Fall 2026 or later, pick Electrical or Computer, matching the program you are registered in. The choice changes the stream filter, the card colours and the graduation check. Custom courses can be given a group in the course form."
+        answer: "If you were admitted before Fall 2026, use the six-area option. If you were admitted in Fall 2026 or later, pick Electrical or Computer, matching the program you are registered in. The choice changes the area filter, the card colours and the graduation check. Custom courses can be given a group in the course form."
     },
     {
         question: "Does this tool work on mobile?",
@@ -75,8 +75,8 @@ const usingTheMaker: FAQ = [
         answer: "Switch to the Magellan view above the grid and put it beside the real Magellan. It follows the order of the Edit Profile page and shows which session to pick for each course. Click a green session once you have entered it to tick it off. Choose 'Only mine' to hide everything you are not taking."
     },
     {
-        question: "What do 3F, 3S, 4F, 4S, stream and kernel mean?",
-        answer: "3F is third year fall, 3S third year winter, and 4F and 4S are the same for fourth year. A stream is what Magellan calls an area, such as Software. A kernel is a core course of a stream, marked (k): you need four from different streams for breadth if you were admitted before Fall 2026."
+        question: "What do 3F, 3S, 4F, 4S, area and kernel mean?",
+        answer: "3F is third year fall, 3S third year winter, and 4F and 4S are the same for fourth year. An area is one of the fields Magellan sorts courses into, such as Software. A kernel is a core course of an area, marked (k): you need four from different areas for breadth if you were admitted before Fall 2026."
     },
     {
         question: "Can I plan a fifth year or take courses during PEY?",
@@ -100,7 +100,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "Can I add courses using the keyboard? / How can I quickly add courses copying another format (e.g. Magellan)?",
-        answer: "From Magellan: click Import from Magellan above the grid and paste the Course List from your View Profile page (or the whole page). It replaces the courses on your grid, and you can undo it. By keyboard: type the course code into the search box above the courses and press enter! For example, typing 'ECE344' and pressing enter when you have a blank grid will put ECE344 onto the first slot. Also works for non-text filters, such as stream."
+        answer: "From Magellan: click Import from Magellan above the grid and paste the Course List from your View Profile page (or the whole page). It replaces the courses on your grid, and you can undo it. By keyboard: type the course code into the search box above the courses and press enter! For example, typing 'ECE344' and pressing enter when you have a blank grid will put ECE344 onto the first slot. Also works for non-text filters, such as area."
     },
     {
         question: "How do I update a course (e.g. change the colour)?",
@@ -130,7 +130,7 @@ const requirements: FAQ = [
     },
     {
         question: "Why does a plan that used to pass now fail (admitted before 2026)?",
-        answer: "Each course now counts once among breadth, depth, science/math and technical electives, as Magellan does. A course in several areas counts for only one of them, and the check now also needs 3 technical electives. 'Possible depth streams' lists every area that can be depth in some valid arrangement."
+        answer: "Each course now counts once among breadth, depth, science/math and technical electives, as Magellan does. A course in several areas counts for only one of them, and the check now also needs 3 technical electives. 'Depth areas' lists every area that can be depth in some valid arrangement."
     },
     {
         question: "Anything else that I should know when course planning?",

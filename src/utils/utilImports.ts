@@ -1,4 +1,4 @@
-export { getStreamLabels, getOtherLabels, getPreqLabels } from "./getLabels";
+export { getGroupLabel, getOtherLabels, getPreqLabels } from "./getLabels";
 export { getTextColor } from "./getTextColor";
 export { getBackgroundColor, getGroupColor } from "./getBackgroundColor";
 export { getValidYearTerms } from "./getValidYearTerms";

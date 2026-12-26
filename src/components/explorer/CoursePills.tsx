@@ -3,6 +3,7 @@ import { CourseCardPropsWithoutCode } from "../../types/types";
 import { getMembership, hasFlag } from "../../requirements/evaluate";
 import { useCurriculum } from "../layout/Layout";
 import { getTextColor } from "../../utils/getTextColor";
+import { groupText } from "../../utils/planner/buildPrompt";
 
 const pillClass =
   "inline-block rounded-full px-2 py-0.5 text-xs font-medium leading-tight";
@@ -31,7 +32,7 @@ const CoursePills: FC<{ code: string; course: CourseCardPropsWithoutCode }> = ({
         return (
           <span
             key={id}
-            title={`Group ${group?.label ?? id}${kernel ? " (kernel)" : ""}`}
+            title={`${groupText(curriculum, id)}${kernel ? " (kernel)" : ""}`}
             data-testid="group-pill"
             className={`${pillClass} ${getTextColor(color.replace("#", ""))}`}
             style={{ backgroundColor: color }}

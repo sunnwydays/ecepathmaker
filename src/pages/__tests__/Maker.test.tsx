@@ -94,14 +94,14 @@ describe('Maker', () => {
         fireEvent.click(loadLayout);
 
         const grid = screen.getByTestId('grid');
-        expect(within(grid).getByText('Stream: 1 (k)')).toBeInTheDocument();
+        expect(within(grid).getByText('Area 1 (k)')).toBeInTheDocument();
 
         // Expand the card, edit it, and submit without touching anything
         fireEvent.click(within(grid).getByText(/XYZ123/));
         fireEvent.click(within(grid).getByText('✏️'));
         fireEvent.click(screen.getByText('Add/Update Course'));
 
-        expect(within(grid).getByText('Stream: 1 (k)')).toBeInTheDocument();
+        expect(within(grid).getByText('Area 1 (k)')).toBeInTheDocument();
     });
 
     it('parses multiple prerequisites', () => {
@@ -171,7 +171,7 @@ describe('Maker', () => {
         fireEvent.change(stringInput, { target: { value: 'something@@' } });
         fireEvent.click(loadLayout);
 
-        expect(screen.getByText(/No courses in any stream yet/)).toBeInTheDocument();
+        expect(screen.getByText(/No courses in any area yet/)).toBeInTheDocument();
         expect(stringInput).toHaveValue('something@@');
     });
 
@@ -187,7 +187,7 @@ describe('Maker', () => {
         fireEvent.click(clearButton);
 
         expect(confirmSpy).not.toHaveBeenCalled();
-        expect(screen.getByText(/No courses in any stream yet/)).toBeInTheDocument();
+        expect(screen.getByText(/No courses in any area yet/)).toBeInTheDocument();
         expect(screen.getByText('Grid cleared')).toBeInTheDocument();
         confirmSpy.mockRestore();
     });
@@ -195,13 +195,13 @@ describe('Maker', () => {
     it('puts the courses back when Undo is clicked after clearing', () => {
         fireEvent.change(stringInput, { target: { value: 'ECE331Analog Electronics%%3kf#b3e6b3$$' } });
         fireEvent.click(loadLayout);
-        expect(screen.queryByText(/No courses in any stream yet/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/No courses in any area yet/)).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByTestId('clear-grid'));
-        expect(screen.getByText(/No courses in any stream yet/)).toBeInTheDocument();
+        expect(screen.getByText(/No courses in any area yet/)).toBeInTheDocument();
 
         fireEvent.click(screen.getByText('Undo'));
-        expect(screen.queryByText(/No courses in any stream yet/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/No courses in any area yet/)).not.toBeInTheDocument();
         expect(screen.queryByText('Grid cleared')).not.toBeInTheDocument();
     });
 
@@ -338,7 +338,7 @@ describe('Maker', () => {
         // Clear the grid
         const clearButton = screen.getByTestId('clear-grid');
         fireEvent.click(clearButton);
-        expect(screen.getByText(/No courses in any stream yet/)).toBeInTheDocument();
+        expect(screen.getByText(/No courses in any area yet/)).toBeInTheDocument();
 
         // Load slot 2 again (CE layout)
         fireEvent.click(loadSlot2);

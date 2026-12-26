@@ -3,7 +3,7 @@ import { FilterState } from "../../types/types";
 import TextInput from "./TextInput";
 import { useCurriculum } from "../layout/Layout";
 import { defaultFilters } from "../../utils/defaultFilters";
-import { groupText } from "../../utils/planner/buildPrompt";
+import { groupText, groupWord } from "../../utils/planner/buildPrompt";
 import { eyebrow, panelEdge } from "../../styles/ui";
 
 const Filter: FC<{
@@ -14,6 +14,7 @@ const Filter: FC<{
   onSubmit?: () => void;
 }> = ({ filters, setFilters, hideSearch = false, onSubmit }) => {
   const curriculum = useCurriculum();
+  const word = groupWord(curriculum);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, checked } = e.target;
@@ -78,7 +79,7 @@ const Filter: FC<{
         )}
 
         <div className="space-y-2">
-          <h3 className={eyebrow}>Streams</h3>
+          <h3 className={eyebrow}>{word}s</h3>
           <div className="flex gap-4 justify-center">
             {curriculum.groups.map((group) => (
               <label
@@ -139,7 +140,7 @@ const Filter: FC<{
           <div className="flex gap-4 justify-center">
             <label
               className="flex items-center gap-2"
-              title="The core course of a stream, used for breadth"
+              title={`The core course of ${word === "Area" ? "an area" : "a group"}, used for breadth`}
             >
               <input
                 name="isKernel"

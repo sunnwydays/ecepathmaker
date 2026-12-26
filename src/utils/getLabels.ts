@@ -1,18 +1,22 @@
 import { CourseCardPropsWithoutCode } from "../types/types";
 import { getMembership, hasFlag } from "../requirements/evaluate";
 import { Curriculum } from "../requirements/types";
+import { groupWord } from "./planner/buildPrompt";
 
 // The course fields the label helpers read, plus its code
 type LabelProps = CourseCardPropsWithoutCode & { code: string };
 
-export const getStreamLabels = (
+// "Area 1 (k)", "Areas 4, 5" or "Group B"
+export const getGroupLabel = (
   props: LabelProps,
   curriculum: Curriculum
 ) => {
   const { groups, kernel } = getMembership(curriculum, props.code, props);
   if (!groups.length) return null;
-  if (kernel) return groups[0] + " (k)";
-  return [...groups].sort((a, b) => a.localeCompare(b)).join(", ");
+  const word = groupWord(curriculum);
+  if (kernel) return `${word} ${groups[0]} (k)`;
+  const list = [...groups].sort((a, b) => a.localeCompare(b)).join(", ");
+  return `${word}${groups.length > 1 ? "s" : ""} ${list}`;
 };
 
 export const getOtherLabels = (

@@ -175,7 +175,7 @@ describe('Curriculum picker on the Maker page', () => {
         loadString(elePlan);
         expect(screen.getByText(/Custom courses placed in a group are not checked against the calendar's lists$/)).toBeInTheDocument();
         expect(screen.queryByText(/A course in multiple streams/)).not.toBeInTheDocument();
-        expect(screen.queryByText(/No courses in any stream yet/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/No courses in any (area|group) yet/)).not.toBeInTheDocument();
     });
 
     it('keeps the pre-2026 CE and EE results after switching away and back', () => {
@@ -200,16 +200,16 @@ describe('Curriculum picker on the Maker page', () => {
         const card335 = () => within(bucket).getByText('ECE335').closest('article') as HTMLElement;
 
         // Pre-2026: area 1 kernel
-        expect(within(card335()).getByText('Stream: 1 (k)')).toBeInTheDocument();
+        expect(within(card335()).getByText('Area 1 (k)')).toBeInTheDocument();
         expect(card335()).toHaveStyle({ backgroundColor: '#fa7274' });
 
         pick('ele-2026');
-        expect(within(card335()).getByText('Stream: A (k)')).toBeInTheDocument();
+        expect(within(card335()).getByText('Group A (k)')).toBeInTheDocument();
         expect(card335()).toHaveStyle({ backgroundColor: '#fa7274' });
 
         // Group B and C colours
         const card302 = within(bucket).getByText('ECE302').closest('article') as HTMLElement;
-        expect(within(card302).getByText('Stream: B (k)')).toBeInTheDocument();
+        expect(within(card302).getByText('Group B (k)')).toBeInTheDocument();
         expect(card302).toHaveStyle({ backgroundColor: '#79d675' });
         const card334 = within(bucket).getByText('ECE334').closest('article') as HTMLElement;
         expect(card334).toHaveStyle({ backgroundColor: '#ffdd46' });
@@ -253,7 +253,7 @@ describe('Custom courses with a group', () => {
 
         const bucket = screen.getByTestId('bucket');
         const card = () => within(bucket).getByText('XYZ123').closest('article') as HTMLElement;
-        expect(within(card()).getByText('Stream: B')).toBeInTheDocument();
+        expect(within(card()).getByText('Group B')).toBeInTheDocument();
         expect(card()).toHaveStyle({ backgroundColor: '#79d675' });
 
         fireEvent.click(screen.getByTestId('filter-stream-B'));
@@ -268,7 +268,7 @@ describe('Custom courses with a group', () => {
         pick('ele-2026');
         addCustom('XYZ124');
         const card = within(screen.getByTestId('bucket')).getByText('XYZ124').closest('article') as HTMLElement;
-        expect(within(card).queryByText(/Stream:/)).not.toBeInTheDocument();
+        expect(within(card).queryByText(/^(Area|Group)s? [1-6A-C]/)).not.toBeInTheDocument();
     });
 
     it('a placed custom course counts toward the technical electives', () => {
@@ -291,7 +291,7 @@ describe('Custom courses with a group', () => {
         expect(screen.getByTestId('stream-1')).toBeInTheDocument();
         expect(screen.queryByTestId('group-B')).not.toBeInTheDocument();
         const card = within(screen.getByTestId('bucket')).getByText('XYZ123').closest('article') as HTMLElement;
-        expect(within(card).queryByText(/Stream:/)).not.toBeInTheDocument();
+        expect(within(card).queryByText(/^(Area|Group)s? [1-6A-C]/)).not.toBeInTheDocument();
     });
 
     it('shows the calendar group read-only for an official course code', () => {
