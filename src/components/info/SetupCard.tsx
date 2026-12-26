@@ -1,4 +1,4 @@
-import { FC, useState } from "react";
+import { FC, ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { panelEdge } from "../../styles/ui";
 import { hasFifthYear } from "../../utils/emptyGrid";
@@ -35,16 +35,23 @@ interface Answers {
   program: "ele" | "cpe";
 }
 
-const choice = `block p-3 text-left ${panelEdge}`;
+const choice = `flex flex-col p-3 text-left ${panelEdge}`;
 const otherChoice = "bg-white hover:bg-neutral1 dark:bg-gray-700 dark:hover:bg-gray-600";
 const bestChoice =
   "!border-green3 bg-green1/60 hover:bg-green1 dark:!border-green2 dark:bg-green4 dark:hover:brightness-110";
 
 const Choice: FC<{ title: string; text: string }> = ({ title, text }) => (
   <>
-    <span className="block font-semibold">{title}</span>
-    <span className="block text-sm text-gray-600 dark:text-gray-300">{text}</span>
+    <span className="font-semibold">{title}</span>
+    <span className="text-sm text-gray-600 dark:text-gray-300">{text}</span>
   </>
+);
+
+const Question: FC<{ text: string; children: ReactNode }> = ({ text, children }) => (
+  <div>
+    <p className="mb-1 font-medium">{text}</p>
+    {children}
+  </div>
 );
 
 interface SetupCardProps {
@@ -84,46 +91,46 @@ const SetupCard: FC<SetupCardProps> = ({ onPaste, onDone, onClose }) => {
 
   return (
     <GuidePanel label="Setup" testId="setup" closeLabel="Skip setup" onClose={onClose}>
-      <h2 className="mb-3 text-lg font-semibold">👋 First time here? Two quick questions</h2>
+      <h2 className="mb-3 text-lg font-semibold">👋 First time here? A few quick questions</h2>
 
-      <p className="mb-1 font-medium">What year are you in?</p>
-      <ViewToggle
-        label="What year are you in?"
-        options={STAGES}
-        value={stage}
-        onChange={(stage) => answer({ stage })}
-        className="mb-3"
-      />
-      {stage && stage !== "pey" && (
-        <>
-          <p className="mb-1 font-medium">PEY after 3rd year?</p>
+      {/* Side by side, so that an answer does not push the page down */}
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
+        <Question text="What year are you in?">
           <ViewToggle
-            label="PEY after 3rd year?"
-            options={PEY_ANSWERS}
-            value={pey}
-            onChange={(pey) => answer({ pey })}
-            className="mb-3"
+            label="What year are you in?"
+            options={STAGES}
+            value={stage}
+            onChange={(stage) => answer({ stage })}
           />
-        </>
-      )}
-      {admitted !== null && admitted >= 2026 && (
-        <>
-          <p className="mb-1 font-medium">Which program?</p>
-          <ViewToggle
-            label="Which program?"
-            options={PROGRAMS}
-            value={program}
-            onChange={(program) => answer({ program })}
-            className="mb-3"
-          />
-        </>
-      )}
-      {stage && (
-        <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
-          3rd year starts {sessionLabel(`${years.third}9`)}, 4th year{" "}
-          {sessionLabel(`${years.fourth}9`)}. You can change this above the grid any time.
-        </p>
-      )}
+        </Question>
+        {stage && stage !== "pey" && (
+          <Question text="PEY after 3rd year?">
+            <ViewToggle
+              label="PEY after 3rd year?"
+              options={PEY_ANSWERS}
+              value={pey}
+              onChange={(pey) => answer({ pey })}
+            />
+          </Question>
+        )}
+        {admitted !== null && admitted >= 2026 && (
+          <Question text="Which program?">
+            <ViewToggle
+              label="Which program?"
+              options={PROGRAMS}
+              value={program}
+              onChange={(program) => answer({ program })}
+            />
+          </Question>
+        )}
+      </div>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
+        {stage
+          ? `3rd year starts ${sessionLabel(`${years.third}9`)}, 4th year ${sessionLabel(
+              `${years.fourth}9`
+            )}. You can change this above the grid any time.`
+          : "This sets your terms and which degree rules apply."}
+      </p>
 
       <p className="mb-2 mt-4 font-medium">How do you want to start?</p>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">

@@ -1,5 +1,6 @@
 import { FC, Fragment, useEffect, useRef, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
+import { Link } from "react-router-dom";
 import {
   Curriculum,
   Designation,
@@ -8,19 +9,18 @@ import {
 } from "../../requirements/types";
 import { ClickableTooltip } from "../../utils/componentImports";
 import { useDarkMode } from "../../utils/utilImports";
-import { FilterState } from "../../types/types";
 import { filtersFor } from "../../requirements/findFilters";
 import { GridProblem } from "../../utils/gridProblems";
 import { groupHints, groupText, groupWord } from "../../utils/planner/buildPrompt";
-import { panelEdge, textLink } from "../../styles/ui";
+import { buttonPrimary, panelEdge, textLink } from "../../styles/ui";
 
 interface WillYouGraduateProps {
   result: EvaluationResult;
   curriculum: Curriculum;
   // Courses on the grid that cannot be taken in the term they are in
   problems?: GridProblem[];
-  // Filters the course list down to what can meet a requirement
-  onFind?: (filters: Partial<FilterState>) => void;
+  // Shows the courses that can meet a requirement
+  onFind?: (id: string) => void;
 }
 
 const DESIGNATION_TEXT: Record<Designation, string> = {
@@ -64,6 +64,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
   const rowClass = "flex items-center gap-1 max-w-72 whitespace-nowrap";
   const muted = "text-neutral-500 dark:text-gray-400";
 
+  const isEmpty = result.results.every((r) => r.have === 0);
   const unmet = result.results.filter((r) => !r.met);
   const stillNeeded = (r: RequirementResult) => {
     if (r.id === "courseCount") {
@@ -78,7 +79,7 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
   };
 
   const renderResult = (r: RequirementResult) => {
-    const wanted = !r.met && onFind && filtersFor(r.id, curriculum, result);
+    const canFind = !r.met && onFind && filtersFor(r.id, curriculum, result);
     return (
     <li
       key={r.id}
@@ -95,10 +96,10 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
             {r.have}/{r.need}
           </span>
         )}
-        {wanted && (
+        {canFind && (
           <button
             type="button"
-            onClick={() => onFind(wanted)}
+            onClick={() => onFind(r.id)}
             aria-label={`Find courses for ${r.label}`}
             className={`text-sm ${textLink}`}
           >
@@ -208,11 +209,11 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
             ]}
             yAxis={[
               {
+                tickMinStep: 1,
                 tickLabelStyle: {
                   fill: axisColor,
                 },
               },
-              
             ]}
               series={[
                 {
@@ -274,12 +275,16 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
             🎓 You graduate
             {problems.length > 0 && ", once the courses below are sorted out"}
           </h2>
+        ) : isEmpty ? (
+          <h2 className={`text-2xl font-semibold ${muted}`}>
+            Add courses to see if you graduate
+          </h2>
         ) : (
           <h2 className="text-2xl font-semibold text-comp3">
             😅 You are not graduating with this one
           </h2>
         )}
-        {!result.graduates && (
+        {!result.graduates && !isEmpty && (
           <p className="mt-2 text-center" data-testid="still-needed">
             Still needed:{" "}
             {unmet.map(stillNeeded).join(", ")}
@@ -296,6 +301,12 @@ const WillYouGraduate: FC<WillYouGraduateProps> = ({
               </li>
             ))}
           </ul>
+        )}
+        {/* The Magellan view only covers this curriculum */}
+        {result.graduates && !problems.length && curriculum.id === "ece-pre2026" && (
+          <Link to="/?view=magellan" className={`mt-4 ${buttonPrimary}`}>
+            Next: enter it in Magellan
+          </Link>
         )}
         <div className="text-neutral-500 dark:text-gray-400 mt-4 text-sm">
           <p>Check on your own: {curriculum.manualChecks}</p>

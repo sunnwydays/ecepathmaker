@@ -5,6 +5,7 @@ import Layout, { useLayoutContext } from "../components/layout/Layout";
 import { emptyGrid, withFifthYear } from "../utils/emptyGrid";
 
 /** What the component under test changed, read back from the context */
+// eslint-disable-next-line react-refresh/only-export-components
 const Probe = () => {
   const { curriculumId, magellanYears, coursesOnGrid } = useLayoutContext();
   return (

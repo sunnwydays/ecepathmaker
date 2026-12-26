@@ -25,7 +25,7 @@ const loadText = (str: string) => {
 };
 const save = (slot: number, name?: string) => {
     if (name !== undefined) {
-        fireEvent.change(screen.getByPlaceholderText('Layout name'), { target: { value: name } });
+        fireEvent.change(screen.getByPlaceholderText('Plan name'), { target: { value: name } });
     }
     fireEvent.click(screen.getByTestId(`save-slot-${slot}`));
 };
@@ -84,9 +84,9 @@ describe('SavedPlans', () => {
         expect(screen.queryByTestId('load-slot-2')).not.toBeInTheDocument();
         save(2, '      ');
 
-        expect(screen.getByText('Layout 2')).toBeInTheDocument();
+        expect(screen.getByText('Plan 2')).toBeInTheDocument();
         expect(screen.getByText('2 courses')).toBeInTheDocument();
-        expect(screen.getByText('Saved as “Layout 2”')).toBeInTheDocument();
+        expect(screen.getByText('Saved as “Plan 2”')).toBeInTheDocument();
         expect(screen.queryByText('Undo')).not.toBeInTheDocument();
         const layouts = stored('savedLayouts');
         expect(layouts).toHaveLength(2);
@@ -97,7 +97,7 @@ describe('SavedPlans', () => {
     it('replaces a slot and can undo that', () => {
         loadText(planA);
         save(1, 'First');
-        expect(screen.getByPlaceholderText('Layout name')).toHaveValue('');
+        expect(screen.getByPlaceholderText('Plan name')).toHaveValue('');
         loadText(planB);
         expect(screen.getByTestId('save-slot-1')).toHaveTextContent('Replace');
         save(1, 'Second');
@@ -118,7 +118,7 @@ describe('SavedPlans', () => {
     });
 
     it('keeps names to 16 characters', () => {
-        const name = screen.getByPlaceholderText('Layout name');
+        const name = screen.getByPlaceholderText('Plan name');
         fireEvent.change(name, { target: { value: 'a'.repeat(16) } });
         fireEvent.change(name, { target: { value: 'a'.repeat(17) } });
         expect(name).toHaveValue('a'.repeat(16));

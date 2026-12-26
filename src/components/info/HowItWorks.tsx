@@ -43,7 +43,7 @@ const HowItWorks: FC<HowItWorksProps> = ({ example, onClose }) => {
       closeLabel="Hide how it works"
       onClose={onClose}
     >
-      <ol className="grid grid-cols-3 gap-6">
+      <ol className="grid grid-cols-3 gap-6 pr-8">
         {steps.map(({ title, text }, i) => (
           <li key={title} className="flex gap-3">
             <span

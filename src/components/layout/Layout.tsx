@@ -288,7 +288,7 @@ const PlanLayout: FC<LayoutProps> = ({ children }) => {
         <div className="h-24" />
         <Navbar wide={widePage} fluid={fluidPage} />
         <main
-          className={`flex-grow md:mx-auto mx-2 self-center my-12 ${
+          className={`flex-grow md:mx-auto mx-2 self-center mb-12 ${widePage ? "mt-6" : "mt-12"} ${
             widePage
               ? `xl:w-[90%] lg:w-[92%] ${narrowWidth}`
               : `lg:w-wpl ${narrowWidth}`

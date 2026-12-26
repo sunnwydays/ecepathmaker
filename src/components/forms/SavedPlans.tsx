@@ -40,7 +40,7 @@ const SavedPlans: FC<{ open: boolean; onClose: () => void }> = ({ open, onClose 
 
   const save = (index: number) => {
     const layout = {
-      name: name.trim() || `Layout ${index + 1}`,
+      name: name.trim() || `Plan ${index + 1}`,
       str: serializeLayout(coursesOnGrid, courses),
     };
     const replacing = !isFreeSlot(savedLayouts[index]);
@@ -102,9 +102,9 @@ const SavedPlans: FC<{ open: boolean; onClose: () => void }> = ({ open, onClose 
       <label className="mb-3 block text-sm">
         Name for the next copy (optional)
         <TextInput
-          name="layout-name"
+          name="plan-name"
           value={name}
-          placeholder="Layout name"
+          placeholder="Plan name"
           onChange={(e) => {
             if (e.target.value.length <= NAME_LENGTH) setName(e.target.value);
           }}
@@ -172,9 +172,9 @@ const SavedPlans: FC<{ open: boolean; onClose: () => void }> = ({ open, onClose 
       <form onSubmit={handleLoadText} className="mt-3 flex gap-2">
         <div className="min-w-0 flex-1">
           <TextInput
-            name="layout-string"
+            name="plan-text"
             value={text}
-            placeholder="Layout string"
+            placeholder="Paste a plan"
             onChange={(e) => setText(e.target.value)}
             testId="string-input"
           />

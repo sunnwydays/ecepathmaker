@@ -48,7 +48,7 @@ const Modal: FC<ModalProps> = ({ open, title, onClose, children }) => {
     <div
       className={`${
         open ? "flex animate-in fade-in duration-150" : "hidden"
-      } fixed inset-0 z-[45] items-start justify-center overflow-y-auto bg-black/40 p-4 sm:py-12`}
+      } fixed inset-0 z-[45] items-start justify-center overflow-y-auto bg-black/40 p-4 pt-20`}
       onKeyDown={handleKeyDown}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose?.();

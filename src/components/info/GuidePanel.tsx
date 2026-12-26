@@ -15,7 +15,7 @@ const GuidePanel: FC<GuidePanelProps> = ({ label, testId, closeLabel, onClose, c
   <section
     aria-label={label}
     data-testid={testId}
-    className={`relative mb-6 bg-green1 bg-opacity-25 p-4 pr-12 dark:bg-green4 dark:bg-opacity-40 dark:text-gray-50 ${panelEdge}`}
+    className={`relative mb-4 bg-green1 bg-opacity-25 p-4 dark:bg-green4 dark:bg-opacity-40 dark:text-gray-50 ${panelEdge}`}
   >
     <button
       type="button"

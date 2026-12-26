@@ -15,7 +15,7 @@ const ViewToggle = <T extends string>({
   options,
   value,
   onChange,
-  className = "mb-6",
+  className = "",
 }: ViewToggleProps<T>) => (
   <div
     role="group"

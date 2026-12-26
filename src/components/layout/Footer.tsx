@@ -112,7 +112,7 @@ const Footer: FC<{ wide?: boolean; fluid?: boolean }> = ({ wide = false, fluid =
                         </button>
                         {armed && (
                             <span className="ml-2 text-xs">
-                                Wipes your layout, custom courses and edits, here and in the cloud
+                                Wipes your plan, saved plans, custom courses and edits, here and in your account
                             </span>
                         )}
                     </p>
