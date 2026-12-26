@@ -105,7 +105,10 @@ const signIn = async () => {
     fireEvent.click(screen.getByLabelText('Sign in with Google'));
     await settle();
 };
-const comeBack = async () => {
+/** Back to the tab, some seconds later */
+const comeBack = async (seconds = 90) => {
+    const later = Date.now() + seconds * 1000;
+    jest.spyOn(Date, 'now').mockReturnValue(later);
     fireEvent(document, new Event('visibilitychange'));
     await settle();
 };
@@ -134,8 +137,8 @@ const changeElsewhere = (slots: Record<string, string>) => {
 
 const view = () => within(screen.getByTestId('magellan-view'));
 const tick = (code: string) =>
-    fireEvent.click(view().getAllByRole('button', { name: new RegExp(`^${code} entered in Magellan`) })[0]);
-const question = () => screen.queryByRole('dialog', { name: 'Which plan do you want to keep?' });
+    fireEvent.click(view().getAllByLabelText(new RegExp(`^${code} entered in Magellan`))[0]);
+const question = () => screen.queryByText('Which plan do you want to keep?')?.closest<HTMLElement>('[role=dialog]') ?? null;
 
 beforeEach(() => {
     Object.assign(mockCloud, { user: null, writes: 0, reads: 0, read: null, write: null });
@@ -211,6 +214,19 @@ describe('a device that is already signed in', () => {
         await settle();
         changeElsewhere({ '3F.1': 'ECE344' });
         await comeBack();
+        expect(onGrid()).toEqual(['ECE344']);
+    });
+
+    it('does not read the account each time, unless another tab saved', async () => {
+        openDevice({ storage: deviceWith({ '3F.1': 'ECE302' }), user: me });
+        await settle();
+        expect(mockCloud.reads).toBe(1);
+        await comeBack(5);
+        expect(mockCloud.reads).toBe(1);
+        changeElsewhere({ '3F.1': 'ECE344' });
+        const record = JSON.parse(localStorage.getItem('accountSync')!);
+        localStorage.setItem('accountSync', JSON.stringify({ ...record, seen: mockCloud.user!.updatedAt }));
+        await comeBack(5);
         expect(onGrid()).toEqual(['ECE344']);
     });
 
@@ -303,7 +319,7 @@ describe('a change the account does not have yet', () => {
         expect(inCloud()).toEqual(['ECE302', 'ECE344']);
     });
 
-    it('waits while the account cannot be read', async () => {
+    it('waits while the account cannot be read, and tries again once online', async () => {
         mockCloud.user = { coursesOnGrid: gridOf({ '3F.1': 'ECE344' }), updatedAt: 5 };
         mockCloud.read = Promise.reject(new Error('offline'));
         mockCloud.read.catch(() => {});
@@ -313,6 +329,10 @@ describe('a change the account does not have yet', () => {
         await settle();
         expect(screen.getByText(/Could not reach your account/)).toBeInTheDocument();
         expect(mockCloud.writes).toBe(0);
+        mockCloud.read = null;
+        fireEvent(window, new Event('online'));
+        await settle();
+        expect(question()).toHaveTextContent('Only here: ECE302, ECE311');
     });
 });
 
@@ -363,6 +383,15 @@ describe('courses of the account', () => {
         act(() => app.setCourses((courses) => ({ ...courses, XYZ100: custom })));
     };
     const cloudCourses = () => mockCloud.user!.courses as Data;
+
+    it('are saved with their version, so that other devices keep what was edited', async () => {
+        openDevice({ user: me });
+        await settle();
+        mockCloud.user = { ...mockCloud.user, coursesVersion: 0 };
+        addCustom();
+        await settle();
+        expect(mockCloud.user!.coursesVersion).toBe(app.coursesVersion);
+    });
 
     it('are saved when a field is undefined', async () => {
         openDevice({ user: me });

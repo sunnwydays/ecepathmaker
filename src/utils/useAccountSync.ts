@@ -8,6 +8,7 @@ import {
 } from "./accountSync";
 
 const RECORD_KEY = "accountSync";
+const REREAD_MS = 60_000;
 
 const readRecord = (): SyncRecord | null => {
   try {
@@ -56,6 +57,7 @@ export const useAccountSync = (plan: Plan, show: (plan: Plan) => void) => {
   const record = useRef(initial.record);
   const syncing = useRef<string | null>(null); // whom changes are written for
   const run = useRef(0); // only the newest sync acts
+  const lookedAt = useRef(0); // when the account was last read
   const reading = useRef(false);
   const asking = useRef(false);
   const settled = useRef(0); // syncs that got as far as matching the two
@@ -72,7 +74,13 @@ export const useAccountSync = (plan: Plan, show: (plan: Plan) => void) => {
 
   const write = (user: string, changes: Partial<Plan>, done?: () => void) => {
     const updatedAt = Math.max(Date.now(), ...[...sent.current].map((t) => t + 1));
-    const data = failed.current ? last.current.plan : changes;
+    const newest = last.current.plan;
+    // The courses go with their version. With an older one, the next device
+    // would update them again, over what was edited since.
+    const versioned = changes.courses
+      ? { ...changes, coursesVersion: newest.coursesVersion }
+      : changes;
+    const data = failed.current ? newest : versioned;
     const [match, edit] = [settled.current, edits.current];
     failed.current = false;
     sent.current.add(updatedAt);
@@ -119,6 +127,7 @@ export const useAccountSync = (plan: Plan, show: (plan: Plan) => void) => {
     const mineRun = ++run.current;
     syncing.current = null;
     reading.current = true;
+    lookedAt.current = Date.now();
     try {
       const account = await loadAccount(user);
       if (mineRun !== run.current) return;
@@ -147,7 +156,8 @@ export const useAccountSync = (plan: Plan, show: (plan: Plan) => void) => {
       } else if (decision === "upload") {
         const next = theirs && !older ? combine(mine, theirs) : mine;
         settle(user, account?.updatedAt ?? 0, next, true, () => {
-          if (!met) notify({ success: true, message: "Your plan is now saved in your account" });
+          if (met || !gridCodes(next.coursesOnGrid).length) return;
+          notify({ success: true, message: "Your plan is now saved in your account" });
         });
       } else if (decision === "download") {
         const next = older ? theirs! : combine(theirs!, mine);
@@ -202,17 +212,25 @@ export const useAccountSync = (plan: Plan, show: (plan: Plan) => void) => {
     setConflict(null);
   };
 
-  // Page open, sign in, sign out, and coming back to the tab
+  // Page open, sign in, sign out, and coming back to the page
   useEffect(() => {
     if (!uid) return;
     const look = () => {
-      if (document.visibilityState !== "visible") return;
-      if (!reading.current && !asking.current) void sync(uid);
+      if (document.visibilityState !== "visible" || reading.current || asking.current) return;
+      // Switching to Magellan and back all the time does not need a read each
+      // time, unless another tab has saved since or the last read failed
+      const fresh = syncing.current && Date.now() - lookedAt.current < REREAD_MS;
+      if (fresh && readRecord()?.seen === record.current?.seen) return;
+      void sync(uid);
     };
     void sync(uid);
     document.addEventListener("visibilitychange", look);
+    window.addEventListener("focus", look);
+    window.addEventListener("online", look);
     return () => {
       document.removeEventListener("visibilitychange", look);
+      window.removeEventListener("focus", look);
+      window.removeEventListener("online", look);
       stop();
     };
     // sync and stop only use refs and stable setters
