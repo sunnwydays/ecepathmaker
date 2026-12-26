@@ -557,8 +557,8 @@ const Planner = () => {
         <Step step={3} title="Bring the plan back">
           <p className="text-sm">
             Paste the AI&apos;s final plan (or its whole reply). Only the terms
-            in the plan are replaced on your grid; save your layout in the
-            Maker first if you want to keep it.
+            in the plan are replaced on your grid; save your plan in Saved plans
+            on the Maker page first if you want to keep it.
           </p>
           <textarea
             rows={6}

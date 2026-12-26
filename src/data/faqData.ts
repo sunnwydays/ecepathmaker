@@ -68,11 +68,11 @@ const gettingStarted: FAQ = [
 const usingTheMaker: FAQ = [
     {
         question: "How do I use this?",
-        answer: "On the Maker page, drag courses onto the grid, which starts with slots for your third and fourth years. Turn on Year 5 for two more terms. You can also click a course and press 'Add to grid' (it goes to the earliest term that works). The requirements below the grid update as you go, and Find next to an unmet one shows the courses that can fill it. All the courses from Magellan are available as well as custom courses. Save your progress by: logging in / using one of the 4 layout slots / copying the layout string."
+        answer: "On the Maker page, click an empty slot to see what fits there, or drag courses in from the list (you can also click a course and press 'Add to grid' to put it in the earliest term that works). The chips above the course list and the requirements below the grid update as you go — click any chip or 'Find' to filter courses that fill it. Click 'Edit' above the grid to change your curriculum, study years, Year 5, or the 6th column. Your plan saves itself in this browser; sign in with Google to sync across devices, or open 'Saved plans' to keep up to 4 copies or copy/paste your plan as text."
     },
     {
         question: "How do I get my plan into Magellan?",
-        answer: "Switch to the Magellan view above the grid and put it beside the real Magellan. It follows the order of the Edit Profile page and shows which session to pick for each course. Click a green session once you have entered it to tick it off. Choose 'Only mine' to hide everything you are not taking."
+        answer: "Switch to 'Enter in Magellan' above the grid and put it beside the real Magellan. It follows the order of the Edit Profile page and shows which session to pick for each course. Click a green session once you have entered it to tick it off. Choose 'Only mine' to hide everything you are not taking, or 'Left to do' to focus on what is not ticked yet. If your plan changes later, moved courses show 'was ...' and removed courses appear under 'Take off in Magellan'."
     },
     {
         question: "What do 3F, 3S, 4F, 4S, area and kernel mean?",
@@ -80,7 +80,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "Can I plan a fifth year or take courses during PEY?",
-        answer: "Turn on Year 5 above the grid or in the AI Planner. Spread the same 20 courses over six terms, including 5F (fall) and 5S (winter). If you take courses during PEY after third year, put them in 4F or 4S and choose no gap in the Magellan view. For a PEY year without courses, leave Year 5 off and set the gap in Magellan. Check your course load and capstone timing with your advisor."
+        answer: "Click 'Edit' above the grid (or use the AI Planner) and turn on Year 5. Spread the same 20 courses over six terms, including 5F (fall) and 5S (winter). If you take courses during PEY after third year, put them in 4F or 4S and set no gap under 'Edit' in 'Enter in Magellan'. For a PEY year without courses, leave Year 5 off and set the gap under 'Edit'. Check your course load and capstone timing with your advisor."
     },
     {
         question: "What are the XX slots for?",
@@ -88,7 +88,7 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "How do I plan an overloaded term (6 courses)?",
-        answer: "Switch on the 6th column toggle above the grid, then drag a course into the sixth slot of the term. Six courses (3.00 credits) is the calendar's maximum, and students in second year or higher need approval from their advisor to take more than the normal five. The column stays visible while it holds a course."
+        answer: "Click 'Edit' above the grid and switch on the 6th column toggle, then drag a course into the sixth slot of the term. Six courses (3.00 credits) is the calendar's maximum, and students in second year or higher need approval from their advisor to take more than the normal five. The column stays visible while it holds a course."
     },
     {
         question: "Where do I put a summer course?",
@@ -100,15 +100,15 @@ const usingTheMaker: FAQ = [
     },
     {
         question: "Can I add courses using the keyboard? / How can I quickly add courses copying another format (e.g. Magellan)?",
-        answer: "From Magellan: click Import from Magellan above the grid and paste the Course List from your View Profile page (or the whole page). It replaces the courses on your grid, and you can undo it. By keyboard: type the course code into the search box above the courses and press enter! For example, typing 'ECE344' and pressing enter when you have a blank grid will put ECE344 onto the first slot. Also works for non-text filters, such as area."
+        answer: "From Magellan: click 'Import from Magellan' beside the view toggle and paste the Course List from your View Profile page (or the whole page). It replaces the courses on your grid, and you can undo it. By keyboard: click an empty slot (or leave none picked), type a course code or filter into the search box above the courses, and press Enter! When only one unused course matches, pressing Enter adds it."
     },
     {
         question: "How do I update a course (e.g. change the colour)?",
-        answer: "Click on a Maker course card, click on the pencil in the top right, then update its details in the form."
+        answer: "Click a course card, then click the pencil icon in the top right to edit its details, change its colour, or delete it. To add a brand-new course, click 'Custom course' next to the search box."
     },
     {
-        question: "Why is the grid red when I try to drag a course onto it?",
-        answer: "Invalid slots are red, and a message tells you why when you drop the course there: it is not offered that term, or a prerequisite is missing or too late. A course already on the grid gets a ⚠️ when it no longer fits, for example after you move its prerequisite. An icon in the top right corner of each card appears if it is fall-only (leaf) or winter-only (snowflake). Click on the card to see prerequisites."
+        question: "What do the colours mean when I drag a course?",
+        answer: "Terms where the course fits light up green, and terms where it does not fade out. Hovering over a term that does not fit shows the reason right under the card (not offered that term, or a prerequisite is missing or too late), and dragging a course off the grid removes it. A course already on the grid gets a ⚠️ when it no longer fits, for example after you move its prerequisite. An icon in the top right corner of each card appears if it is fall-only (leaf) or winter-only (snowflake). Click a card to see its prerequisites."
     },
     {
         question: "What does it mean by 'not a real course'?",
@@ -119,7 +119,7 @@ const usingTheMaker: FAQ = [
 const savingAndAccounts: FAQ = [
     {
         question: "What does signing in do?",
-        answer: "When you sign in using your Google account, your grid, saved layouts, custom courses, and light/dark theme preference are saved so you can access your changes on any device."
+        answer: "When you sign in with Google, your plan, saved plans, custom courses, study years, Magellan ticks, and light/dark theme sync across your devices. If this device and your account have different plans, Pathmaker asks which one to keep and puts the other one in 'Saved plans' so you don't lose it."
     },
 ];
 
@@ -150,7 +150,7 @@ const requirements: FAQ = [
 const troubleshooting: FAQ = [
     {
         question: "What should I do if my prerequisites aren't working or some info isn't consistent?",
-        answer: "To regenerate the dependencies of your courses on grid, you can save your current layout to one of the four saved layout slots, then immediately load that layout again. New and corrected courses now arrive automatically, so you shouldn't need to reset for updates. If the info is still inconsistent because of your own edits, the 'Reset all changes' button in the footer undoes them (make sure to have a backup screenshot of your layout)."
+        answer: "To regenerate the dependencies of your courses on the grid, save your current plan to one of the four slots in 'Saved plans', then immediately load it again. New and corrected courses now arrive automatically, so you shouldn't need to reset for updates. If the info is still inconsistent because of your own edits, the 'Reset all changes' button in the footer undoes them (make sure to have a backup screenshot of your plan)."
     },
     {
         question: "How do I report a bug or suggest a feature?",

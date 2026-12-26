@@ -40,8 +40,14 @@ The graduation check is now a data-driven requirements engine, so each curriculu
 
 ### Other Fall 2026 updates
 
+- **Guided setup & cleaner grid page**: first-time visitors get a quick setup card (year, PEY, and curriculum) with tailored starting options, followed by a concise how-it-works guide. Curriculum, study years, Year 5, and the 6th column sit neatly on one summary line behind **Edit**.
+- **Faster course picking & drag feedback**: click any empty slot to see what fits there (and add straight to it), use requirement chips above the course list to filter by unmet requirements, and open **Filters** or **Custom course** right beside the search box. While dragging, valid terms light up green, invalid terms fade out, and the reason (or removal hint) follows the card.
+- **Pop-up modals for saved plans & courses**: **Saved plans** combines the 4 saved copies with copying/pasting plan text, and the course form opens in a modal for adding, editing (pencil icon), recolouring, or deleting a course with Undo.
+- **Safer Google account sync**: Pathmaker reads your account before writing, keeps course versions on write, and asks which plan to keep (saving the other in **Saved plans**) if two devices diverged.
+- **Enter in Magellan**: renamed view with a **Left to do** filter, moved-course hints (`was ...`), a **Take off in Magellan** list when planned courses are removed or moved to `XX`, and core-only Magellan profile import that sets your study years without touching the grid.
+- **Exact 20-course check & clearer wording**: graduation requires exactly 20 degree-credit courses (EXT excluded), "Area"/"Group" replaces "stream" throughout, and the AI Planner offers Undo after loading a plan.
 - **Overloading and extra courses**: an optional sixth column for 6-course terms, and an EXT toggle for courses that don't count toward the degree. The XX row (courses before third year) now sits at the top.
-- **Course list updates reach existing users** automatically, without resetting your layout.
+- **Course list updates reach existing users** automatically, without resetting your plan.
 - **Count-once rules (pre-2026)**: each course counts toward only one requirement, matching the calendar.
 - **Smoother UI**: modern styling, a redesigned FAQ, and more
 
@@ -84,7 +90,7 @@ When you change `mockCourses.ts`, add an entry to `src/data/courseUpdates.ts` so
 - [x] Easier way to edit colors
 - [x] Support for co-requisites
 - [x] Dark mode
-- [x] Multiple saved layouts
+- [x] Multiple saved plans (plus copy/paste plan text)
 - [x] Google OAuth login (Firebase)
 - [x] Curriculum picker (six-area option for before Fall 2026, Electrical or Computer for Fall 2026+)
 - [x] 6th column for overloading (in a different color), and extra (EXT) courses
