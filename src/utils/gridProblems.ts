@@ -6,6 +6,7 @@ import {
   YearTerm,
 } from "../types/types";
 import { withoutCoreCourses } from "../data/coreCourses";
+import { studyTerms } from "./emptyGrid";
 import { getValidYearTerms } from "./getValidYearTerms";
 import { getYearTerm } from "./getYearTerm";
 
@@ -26,7 +27,7 @@ export const termName = (term: string) => TERM_NAMES[term] ?? term;
 
 const reqText = (req: Req) => (Array.isArray(req) ? req.join(" or ") : req);
 
-interface Plan {
+export interface PlanCourses {
   courses: CourseList;
   coursesUsed: CoursesUsed;
   coursesOnGrid: CoursesOnGrid;
@@ -39,7 +40,7 @@ interface Plan {
 export const explainTerm = (
   code: string,
   term: YearTerm,
-  { courses, coursesUsed, coursesOnGrid }: Plan
+  { courses, coursesUsed, coursesOnGrid }: PlanCourses
 ): string | null => {
   const course = courses[code];
   if (!course) return null;
@@ -79,6 +80,15 @@ export const explainTerm = (
     .join(", and ");
 };
 
+/** Why a course fits no study term yet, or null when it fits one (full or not). */
+export const whyNotYet = (code: string, plan: PlanCourses): string | null => {
+  const terms = studyTerms(plan.coursesOnGrid);
+  const reasons = terms.map((term) => explainTerm(code, term, plan));
+  if (reasons.includes(null)) return null;
+  // In the last term it is offered, only what is missing stands in the way
+  return reasons[terms.length - (plan.courses[code]?.onlyF ? 2 : 1)];
+};
+
 export interface GridProblem {
   code: string;
   slot: GridPosition;
@@ -86,7 +96,7 @@ export interface GridProblem {
 }
 
 /** Courses on the grid that are in a term they cannot be taken in. */
-export const findGridProblems = (plan: Plan): GridProblem[] =>
+export const findGridProblems = (plan: PlanCourses): GridProblem[] =>
   Object.entries(plan.coursesOnGrid).flatMap(([slot, code]) => {
     if (!code) return [];
     const message = explainTerm(code, slot.slice(0, 2) as YearTerm, plan);

@@ -22,34 +22,162 @@ const bucket = () => screen.getByTestId('bucket');
 const search = (text: string) =>
     fireEvent.change(screen.getByTestId('filter-search'), { target: { value: text } });
 const loadString = (str: string) => {
-    fireEvent.change(screen.getByPlaceholderText('Layout string'), { target: { value: str } });
+    fireEvent.change(screen.getByTestId('string-input'), { target: { value: str } });
     fireEvent.click(screen.getByTestId('load-layout'));
 };
 
 beforeEach(() => localStorage.clear());
 
-describe('getting started guide', () => {
-    it('loads an example plan that graduates', () => {
+describe('first visit', () => {
+    const setup = () => screen.queryByTestId('setup');
+    const howItWorks = () => screen.queryByTestId('how-it-works');
+
+    it('goes from an example plan that graduates to how it works, once', () => {
         renderMaker();
         fireEvent.click(screen.getByTestId('load-example'));
         expect(screen.getByText(/You graduate/)).toBeInTheDocument();
-        expect(screen.queryByTestId('load-example')).not.toBeInTheDocument();
-    });
-
-    it('stays closed once dismissed, and can be reopened', () => {
-        renderMaker();
-        fireEvent.click(screen.getByLabelText('Hide how it works'));
+        expect(setup()).not.toBeInTheDocument();
+        expect(howItWorks()).toHaveTextContent('This plan is only an example');
+        fireEvent.click(screen.getByText('Got it'));
+        fireEvent.click(screen.getByTestId('clear-grid'));
         cleanup();
         renderMaker();
-        expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByText('How it works'));
-        expect(screen.getByTestId('getting-started')).toBeInTheDocument();
+        expect(setup()).not.toBeInTheDocument();
+        expect(howItWorks()).not.toBeInTheDocument();
     });
 
-    it('is not shown to someone who already has a plan', () => {
+    it('goes from the import to how it works', () => {
+        renderMaker();
+        fireEvent.click(screen.getByText('📋 Paste from Magellan'));
+        expect(setup()).not.toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Close import'));
+        expect(howItWorks()).toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Hide how it works'));
+        // From then on the import closes to the grid
+        fireEvent.click(screen.getByText('Import from Magellan'));
+        fireEvent.click(screen.getByLabelText('Close import'));
+        expect(howItWorks()).not.toBeInTheDocument();
+    });
+
+    it('stays closed once skipped, and how it works can be opened', () => {
+        renderMaker();
+        fireEvent.click(screen.getByLabelText('Skip setup'));
+        cleanup();
+        renderMaker();
+        expect(setup()).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('How it works'));
+        expect(howItWorks()).toBeInTheDocument();
+        fireEvent.click(screen.getByText('How it works'));
+        expect(howItWorks()).not.toBeInTheDocument();
+    });
+
+    it('does not set up someone who has a plan, or whose plan arrives', () => {
         startWith({ '3F.1': 'ECE302' });
         renderMaker();
-        expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument();
+        expect(setup()).not.toBeInTheDocument();
+        cleanup();
+        localStorage.clear();
+        renderMaker();
+        // One course at a time it stays, so that the grid does not jump
+        fireEvent.click(within(bucket()).getByText('ECE302'));
+        fireEvent.click(screen.getByTestId('card-add'));
+        expect(setup()).toBeInTheDocument();
+        loadString('ECE302Probability%%$$ECE311Control%%$$ECE344Operating Systems%%');
+        expect(setup()).not.toBeInTheDocument();
+    });
+
+    it('imports from the Magellan view on the grid', () => {
+        renderMaker('/?view=magellan');
+        fireEvent.click(screen.getByText('Import from Magellan'));
+        expect(screen.queryByTestId('magellan-view')).not.toBeInTheDocument();
+        expect(screen.getByTestId('import-magellan')).toBeInTheDocument();
+    });
+});
+
+describe('an empty slot', () => {
+    const slot = (name: string) => within(grid()).getByText(name);
+
+    it('shows what fits there, and adding goes on along the term', () => {
+        renderMaker();
+        fireEvent.click(slot('3S.2'));
+        expect(slot('3S.2')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('👇 These fit 3rd year winter')).toBeInTheDocument();
+        expect(within(bucket()).getByText('ECE342')).toBeInTheDocument();
+        // Fall only, and one that needs another course first
+        expect(within(bucket()).queryByText('ECE331')).not.toBeInTheDocument();
+        expect(within(bucket()).queryByText('ECE466')).not.toBeInTheDocument();
+
+        fireEvent.click(within(bucket()).getByText('ECE342'));
+        expect(screen.getByTestId('card-add')).toHaveTextContent('+ Add to 3S.2');
+        fireEvent.click(screen.getByTestId('card-add'));
+        expect(JSON.parse(localStorage.getItem('coursesUsed')!).ECE342).toBe('3S.2');
+        expect(slot('3S.1')).toHaveAttribute('aria-pressed', 'true');
+
+        fireEvent.click(slot('3S.1'));
+        expect(screen.queryByText(/These fit/)).not.toBeInTheDocument();
+        expect(within(bucket()).getByText('ECE331')).toBeInTheDocument();
+    });
+
+    it('says why when what was searched for does not fit', () => {
+        renderMaker();
+        fireEvent.click(slot('3S.1'));
+        search('ECE331');
+        expect(within(bucket()).getByText('🔒 None of these fit 3rd year winter')).toBeInTheDocument();
+        expect(within(bucket()).getByText('🔒 is fall only')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('Show all'));
+        expect(slot('3S.1')).toHaveAttribute('aria-pressed', 'false');
+        expect(within(bucket()).getByText('ECE302')).toBeInTheDocument();
+    });
+});
+
+describe('the course list', () => {
+    const cards = () =>
+        within(bucket()).getAllByRole('button', { hidden: true }).map((card) => card.dataset.draggableId);
+
+    it('puts what cannot be taken yet last, with the reason', () => {
+        renderMaker();
+        const waiting = () => within(bucket()).getByText(/^🔒 Not yet/).nextElementSibling as HTMLElement;
+        expect(within(waiting()).getByText('ECE421').closest('article')).toHaveTextContent('🔒 needs ECE302 first');
+        expect(within(waiting()).queryByText('ECE302')).not.toBeInTheDocument();
+        // Kernels come first in their area
+        expect(cards().slice(0, 2)).toEqual(['ECE318', 'ECE335']);
+
+        fireEvent.click(within(bucket()).getByText('ECE302'));
+        fireEvent.click(screen.getByTestId('card-add'));
+        expect(within(waiting()).queryByText('ECE421')).not.toBeInTheDocument();
+        expect(within(bucket()).getByText('ECE421')).toBeInTheDocument();
+    });
+});
+
+describe('requirement chips', () => {
+    const chip = (name: RegExp) =>
+        within(screen.getByLabelText('Requirements')).getByText(name) as HTMLElement;
+
+    it('find courses for a requirement and follow the plan', () => {
+        renderMaker();
+        loadString('ECE344Operating Systems%%6k$$ECE302Probability%%4');
+        fireEvent.click(chip(/^Breadth 1\/4/));
+        expect(chip(/^Breadth/)).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText(/^Showing courses for Breadth/)).toBeInTheDocument();
+        expect(within(bucket()).queryByText('ECE345')).not.toBeInTheDocument();
+
+        // Area 5 has its kernel now, so its other kernels are no use any more
+        expect(within(bucket()).getByText('ECE342')).toBeInTheDocument();
+        fireEvent.click(within(bucket()).getByText('ECE361'));
+        fireEvent.click(screen.getByTestId('card-add'));
+        expect(chip(/^Breadth 2\/4/)).toHaveAttribute('aria-pressed', 'true');
+        expect(within(bucket()).queryByText('ECE342')).not.toBeInTheDocument();
+
+        fireEvent.click(chip(/^Breadth/));
+        expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+        expect(within(bucket()).getByText('ECE342')).toBeInTheDocument();
+    });
+
+    it('count what is met and what has to be fixed', () => {
+        renderMaker();
+        expect(screen.getByTestId('requirement-progress')).toHaveTextContent(/^0 of \d+ met/);
+        loadString('ECE419Distributed Systems%%6spECE344|ECE353@@');
+        expect(screen.getByTestId('requirement-progress')).toHaveTextContent('⚠️ 1 to fix');
     });
 });
 
@@ -163,7 +291,7 @@ describe('ticking courses off in the Magellan view', () => {
         renderMaker('/?view=magellan');
         expect(screen.getByTestId('entered-progress')).toHaveTextContent('0 of 1 entered');
         // ECE302 has a row per term in three areas; ticking one ticks them all
-        const rows = () => screen.getAllByRole('button', { name: /^ECE302 entered in Magellan/ });
+        const rows = () => screen.getAllByLabelText(/^ECE302 entered in Magellan/);
         expect(rows()).toHaveLength(6);
         fireEvent.click(rows()[0]);
         rows().forEach((row) => expect(row).toHaveAttribute('aria-pressed', 'true'));

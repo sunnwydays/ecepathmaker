@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, prettyDOM, within, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { Maker } from '../../utils/pageImports';
 import { Layout } from '../../utils/componentImports';
 import { getRow } from '../../test-utils/getRow';
@@ -48,13 +48,13 @@ describe('Maker', () => {
                 <Maker />
             </Layout></MemoryRouter>
         );
-        stringInput = screen.getByPlaceholderText('Layout string');
+        stringInput = screen.getByTestId('string-input');
         loadLayout = screen.getByTestId('load-layout');
         bucket = screen.getByTestId('bucket');
     });
 
     it('adds custom courses to the course list', () => {
-        // Simulate user input
+        fireEvent.click(screen.getByText('Custom course'));
         const codeInput = screen.getByTestId('code-input')
         fireEvent.change(codeInput, { target: { value: mockCourse.code } });
 
@@ -74,22 +74,20 @@ describe('Maker', () => {
         fireEvent.click(csSelect);
 
         // Submit the form
-        const formSubmit = screen.getByText('Add/Update Course');
+        const formSubmit = screen.getByText('Save course');
         fireEvent.click(formSubmit);
 
-        expect(screen.getByText(/ECE456/)).toBeInTheDocument();
-        expect(screen.getByText(/Test Course/)).toBeInTheDocument();
-        
+        expect(screen.queryByTestId('course-form')).not.toBeInTheDocument();
+        expect(within(bucket).getByText('Test Course')).toBeInTheDocument();
+
         // click the new course card to see the prerequisites
-        expect(screen.queryByText(/ECE987/)).not.toBeInTheDocument();
-        const newCard = within(bucket).getByText(/ECE456/);
+        expect(within(bucket).queryByText(/Preq: ECE987/)).not.toBeInTheDocument();
+        const newCard = within(bucket).getByText('ECE456');
         fireEvent.click(newCard);
         expect(within(bucket).getByText(/Preq: ECE987/)).toBeInTheDocument();
     });
     
     it('keeps the kernel flag of a custom course after editing it', () => {
-        // jsdom has no scrollIntoView, which handleEdit calls
-        Element.prototype.scrollIntoView = jest.fn();
         fireEvent.change(stringInput, { target: { value: 'XYZ123Custom Kernel%%1k$$' } });
         fireEvent.click(loadLayout);
 
@@ -99,13 +97,13 @@ describe('Maker', () => {
         // Expand the card, edit it, and submit without touching anything
         fireEvent.click(within(grid).getByText(/XYZ123/));
         fireEvent.click(within(grid).getByText('✏️'));
-        fireEvent.click(screen.getByText('Add/Update Course'));
+        fireEvent.click(screen.getByText('Save course'));
 
         expect(within(grid).getByText('Area 1 (k)')).toBeInTheDocument();
     });
 
     it('parses multiple prerequisites', () => {
-        // Simulate user input
+        fireEvent.click(screen.getByText('Custom course'));
         const codeInput = screen.getByTestId('code-input')
         fireEvent.change(codeInput, { target: { value: "ECE999" } });
         
@@ -113,13 +111,10 @@ describe('Maker', () => {
         fireEvent.change(preqInput, { target: { value: "ECE123|ECE234|ECE345,ECE321,ECE231" } });
         
         // Submit the form
-        const formSubmit = screen.getByText('Add/Update Course');
+        const formSubmit = screen.getByText('Save course');
         fireEvent.click(formSubmit);
 
-        // Form has been cleared so the text should not remain in the input
-        expect(screen.queryByText(/ECE123|ECE234|ECE345,ECE321,ECE231/)).not.toBeInTheDocument();
-
-        const newCard = within(bucket).getByText(/ECE999/);
+        const newCard = within(bucket).getByText('ECE999');
         expect(newCard).toBeInTheDocument();
         fireEvent.click(newCard);
         expect(within(bucket).getByText(/Preq: ECE123 or ECE234 or ECE345, ECE321, ECE231/)).toBeInTheDocument();
@@ -207,41 +202,32 @@ describe('Maker', () => {
 
     it('filters courses by course code and name', () => {
         // Filter using code
-        expect(screen.getByText(/ECE302/)).toBeInTheDocument();
-
-        // so i don't get error about prettyDOM unused
-        console.log(prettyDOM(screen.getByTestId('filter'), 1));
+        expect(within(bucket).getByText('ECE302')).toBeInTheDocument();
 
         const filterSearch = screen.getByTestId('filter-search');
         fireEvent.change(filterSearch, { target: { value: 'ECE311' } });
 
-        expect(screen.queryByText(/ECE302/)).not.toBeInTheDocument();
-        expect(screen.getByText(/ECE311/)).toBeInTheDocument();
+        expect(within(bucket).queryByText('ECE302')).not.toBeInTheDocument();
+        expect(within(bucket).getByText('ECE311')).toBeInTheDocument();
         
         // Filter using name
         fireEvent.change(filterSearch, { target: { value: 'introduction TO contr' } });
 
-        expect(screen.queryByText(/ECE302/)).not.toBeInTheDocument();
-        expect(screen.getByText(/ECE311/)).toBeInTheDocument();
+        expect(within(bucket).queryByText('ECE302')).not.toBeInTheDocument();
+        expect(within(bucket).getByText('ECE311')).toBeInTheDocument();
         expect(screen.getByText(/Introduction to Control Systems/)).toBeInTheDocument();
     });
 
     it('filters courses using a combination of options', () => {
-        // Filter using code
-        expect(screen.getByText(/ECE302/)).toBeInTheDocument();
-        
         const filterSearch = screen.getByTestId('filter-search');
-        fireEvent.change(filterSearch, { target: { value: 'ECE311' } });
+        fireEvent.change(filterSearch, { target: { value: 'computer' } });
+        expect(within(bucket).getByText('ECE454')).toBeInTheDocument();
+        expect(within(bucket).getByText('ECE342')).toBeInTheDocument();
 
-        expect(screen.queryByText(/ECE302/)).not.toBeInTheDocument();
-        expect(screen.getByText(/ECE311/)).toBeInTheDocument();
-        
-        // Filter using name
-        fireEvent.change(filterSearch, { target: { value: 'introduction TO contr' } });
-
-        expect(screen.queryByText(/ECE302/)).not.toBeInTheDocument();
-        expect(screen.getByText(/ECE311/)).toBeInTheDocument();
-        expect(screen.getByText(/Introduction to Control Systems/)).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('filter-stream-6'));
+        expect(within(bucket).getByText('ECE454')).toBeInTheDocument();
+        expect(within(bucket).queryByText('ECE342')).not.toBeInTheDocument();
+        expect(screen.getByText(/^Showing area 6/)).toBeInTheDocument();
     });
 
     it('displays no courses given no matching filter', () => {
@@ -273,92 +259,60 @@ describe('Maker', () => {
         expect(screen.queryByText(/ECE302/)).not.toBeInTheDocument();
     });
     
-    it('saves and loads saved layouts', () => {
-        expect(screen.getByText(/ECE345/)).toBeInTheDocument();
-        // Both CE and EE have ECE345
-        // but only CE has ECE360, and only EE has ECE424
-
+    it('saves plans and loads them again', () => {
+        // Both CE and EE have ECE345, but only CE has APS360, and only EE has ECE424
         const grid = screen.getByTestId('grid');
-        const layoutNameInput = screen.getByPlaceholderText('Layout name');
-        const saveLayout = screen.getByTestId('save-layout');
-        const slot2radio = screen.getByTestId('save-slot-2');
-        const slot3radio = screen.getByTestId('save-slot-3');
-        const slot4radio = screen.getByTestId('save-slot-4');
-
+        const nameInput = screen.getByPlaceholderText('Plan name');
+        const load = (str: string) => {
+            fireEvent.change(stringInput, { target: { value: str } });
+            fireEvent.click(loadLayout);
+        };
+        const save = (slot: number, name?: string) => {
+            if (name) fireEvent.change(nameInput, { target: { value: name } });
+            fireEvent.click(screen.getByTestId(`save-slot-${slot}`));
+        };
         expect(screen.queryByTestId('load-slot-2')).not.toBeInTheDocument();
 
-        // Save CE layout in slot 1
-        fireEvent.change(stringInput, { target: { value: mockLayouts.CE } });
-        fireEvent.click(loadLayout);
-        fireEvent.change(layoutNameInput, { target: { value: 'Comp Eng' } });
-        fireEvent.click(saveLayout);
-        expect(screen.getByText(/Comp Eng/)).toBeInTheDocument();
+        load(mockLayouts.CE);
+        save(1, 'Comp Eng');
+        load(mockLayouts.ECE);
+        save(3, 'my ece 1');
+        // Without a name it gets the number of the slot
+        load(mockLayouts.EE);
+        save(2);
+        save(4, '      ');
+        for (const name of ['Comp Eng', 'Plan 2', 'my ece 1', 'Plan 4']) {
+            expect(screen.getByText(name)).toBeInTheDocument();
+        }
 
-        // Save ECE layout in slot 3
-        fireEvent.change(layoutNameInput, { target: { value: 'my ece 1' } });
-        fireEvent.change(stringInput, { target: { value: mockLayouts.ECE } });
-        fireEvent.click(loadLayout);
-        fireEvent.click(slot3radio);
-        fireEvent.click(saveLayout);
-        expect(screen.getByText(/my ece 1/)).toBeInTheDocument();
-
-        // Save EE layout in slot 2, using default name
-        fireEvent.change(stringInput, { target: { value: mockLayouts.EE } });
-        fireEvent.click(loadLayout);
-        fireEvent.click(slot2radio);
-        fireEvent.click(saveLayout);
-        expect(screen.getByText(/Layout 2/)).toBeInTheDocument();
-
-        const loadSlot2 = screen.getByTestId('load-slot-2');
-
-        // Also save EE layout in slot 4, using default name
-        fireEvent.change(layoutNameInput, { target: { value: '      ' } });
-        fireEvent.change(stringInput, { target: { value: mockLayouts.EE } });
-        fireEvent.click(loadLayout);
-        fireEvent.click(slot4radio);
-        fireEvent.click(saveLayout);
-        expect(screen.getByText(/Layout 4/)).toBeInTheDocument();
-
-        // Load slot 2 (EE layout)
-        fireEvent.click(loadSlot2);
-        expect(screen.getByText(/EE 🔌/)).toBeInTheDocument();
-        expect(within(grid).getByText(/ECE345/)).toBeInTheDocument();
-        expect(within(grid).queryByText(/ECE424/)).toBeInTheDocument();
-        expect(within(grid).queryByText(/APS360/)).not.toBeInTheDocument();
-
-        // Overwrite slot 2 with CE layout
-        fireEvent.change(stringInput, { target: { value: mockLayouts.CE } });
-        fireEvent.click(loadLayout);
-        fireEvent.click(slot2radio);
-        fireEvent.change(layoutNameInput, { target: { value: '😀Just💡CE😴' } });
-        fireEvent.click(saveLayout);
-        expect(screen.getByText(/😀Just💡CE😴/)).toBeInTheDocument();
-        expect(screen.queryByText(/Layout 2/)).not.toBeInTheDocument();
-
-        // Clear the grid
-        const clearButton = screen.getByTestId('clear-grid');
-        fireEvent.click(clearButton);
+        fireEvent.click(screen.getByTestId('clear-grid'));
         expect(screen.getByText(/No courses in any area yet/)).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('load-slot-2'));
+        expect(screen.getByText(/EE 🔌/)).toBeInTheDocument();
+        expect(within(grid).getByText('ECE345')).toBeInTheDocument();
+        expect(within(grid).getByText('ECE424')).toBeInTheDocument();
+        expect(within(grid).queryByText('APS360')).not.toBeInTheDocument();
 
-        // Load slot 2 again (CE layout)
-        fireEvent.click(loadSlot2);
+        // Replace slot 2 with the CE plan
+        load(mockLayouts.CE);
+        save(2, '😀Just💡CE😴');
+        expect(screen.getByText('😀Just💡CE😴')).toBeInTheDocument();
+        expect(screen.queryByText('Plan 2')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('clear-grid'));
+        fireEvent.click(screen.getByTestId('load-slot-2'));
         expect(screen.getByText(/CE 🖥/)).toBeInTheDocument();
-        expect(within(grid).getByText(/ECE345/)).toBeInTheDocument();
-        expect(within(grid).queryByText(/ECE424/)).not.toBeInTheDocument();
-        expect(within(grid).queryByText(/APS360/)).toBeInTheDocument();
+        expect(within(grid).getByText('APS360')).toBeInTheDocument();
+        expect(within(grid).queryByText('ECE424')).not.toBeInTheDocument();
 
-        // Check all the layouts still exist
-        expect(screen.getByText(/my ece 1/)).toBeInTheDocument();
-        expect(screen.getByText(/Comp Eng/)).toBeInTheDocument();
-        expect(screen.getByText(/Layout 4/)).toBeInTheDocument();
-        expect(screen.queryByTestId('load-slot-4')).toBeInTheDocument();
-        expect(screen.queryByText(/Layout 1/)).not.toBeInTheDocument();
+        for (const name of ['Comp Eng', 'my ece 1', 'Plan 4']) {
+            expect(screen.getByText(name)).toBeInTheDocument();
+        }
     });
 
-    it('uses localStorage to save layouts on refresh', () => {
+    it('keeps the saved plans and the grid after a refresh', () => {
         const grid = screen.getByTestId('grid');
-        const layoutNameInput = screen.getByPlaceholderText('Layout name');
-        const saveLayout = screen.getByTestId('save-layout');
+        const layoutNameInput = screen.getByPlaceholderText('Plan name');
+        const saveLayout = screen.getByTestId('save-slot-1');
 
         // Have a saved layout and a layout in the grid
         fireEvent.change(stringInput, { target: { value: mockLayouts.ECE } });
@@ -368,7 +322,7 @@ describe('Maker', () => {
         fireEvent.change(stringInput, { target: { value: mockLayouts.CE } });
         fireEvent.click(loadLayout);
 
-        expect(screen.getByText(/This exist\?\?/)).toBeInTheDocument();
+        expect(screen.getByText('This exist??')).toBeInTheDocument();
         expect(within(grid).getByText(/ECE345/)).toBeInTheDocument();
 
         const layouts = JSON.parse(localStorage.getItem('savedLayouts') || '[]');
@@ -377,7 +331,7 @@ describe('Maker', () => {
         // Make sure refresh works by expecting filter to be reset on refresh
         const filterSearch = screen.getByTestId('filter-search');
         fireEvent.change(filterSearch, { target: { value: 'uuuuuuuu' } });
-        expect(within(bucket).queryByText(/ECE463/)).not.toBeInTheDocument();
+        expect(within(bucket).queryByText('ECE463')).not.toBeInTheDocument();
 
         // Simulate rerender
         cleanup();
@@ -389,26 +343,19 @@ describe('Maker', () => {
 
         const newBucket = screen.getByTestId('bucket');
         const newGrid = screen.getByTestId('grid');
-        expect(within(newBucket).getByText(/ECE463/)).toBeInTheDocument();
+        expect(within(newBucket).getByText('ECE463')).toBeInTheDocument();
 
         expect(screen.getByText(/This exist\?\?/)).toBeInTheDocument();
         expect(within(newGrid).getByText(/ECE345/)).toBeInTheDocument();
     });
 
-    it('deletes courses', () => {
-        const codeInput = screen.getByTestId('code-delete-input')
-        fireEvent.change(codeInput, { target: { value: 'ECE334' } });
-
-        expect(screen.getByText(/ECE334/)).toBeInTheDocument();
-
-        // The first press only asks "Sure?"
-        fireEvent.click(screen.getByText('Delete Course'));
-        expect(screen.getByText(/^Digital Electronics/)).toBeInTheDocument();
-
-        fireEvent.click(screen.getByText('Sure?'));
-
-        expect(screen.queryByText(/ECE334/)).not.toBeInTheDocument();
-        expect(screen.queryByText(/^Digital Electronics/)).not.toBeInTheDocument();
-        expect(screen.getByText('Course deleted!')).toBeInTheDocument();
+    it('deletes a course from its form, with Undo', () => {
+        fireEvent.click(within(bucket).getByText('ECE334'));
+        fireEvent.click(within(bucket).getByLabelText('Edit ECE334'));
+        fireEvent.click(screen.getByText('Delete course'));
+        expect(within(bucket).queryByText('ECE334')).not.toBeInTheDocument();
+        expect(screen.getByText('ECE334 deleted')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('Undo'));
+        expect(within(bucket).getByText('ECE334')).toBeInTheDocument();
     });
 });

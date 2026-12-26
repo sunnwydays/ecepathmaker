@@ -52,46 +52,6 @@ const MakerCard: FC<MakerCardProps> = (props) => {
   const groupLabel = getGroupLabel(props, curriculum);
   const otherLabels = getOtherLabels(props, curriculum);
 
-  const preqsToString = (preqs: (string | string[])[] | undefined): string => {
-    if (!preqs) return "";
-
-    return preqs
-      .map((preq) => {
-        if (Array.isArray(preq)) {
-          return preq.join(" | ");
-        }
-        return preq;
-      })
-      .join(", ");
-  };
-
-  const handleEdit = () => {
-    props.setCustomInfo({
-      code: props.code,
-      name: props.name,
-      preq: props.preq,
-      coreq: props.coreq,
-      streams: props.streams,
-      ...(props.group && { group: props.group }),
-      ...(props.kernel && { kernel: props.kernel }),
-      ...(props.isExtra && { isExtra: true }),
-      color: props.color ?? "",
-      isCS: props.isCS,
-      isHSS: props.isHSS,
-      isSciMath: props.isSciMath,
-      isArtSci: props.isArtSci,
-      onlyF: props.onlyF,
-      onlyS: props.onlyS,
-    });
-    props.setPreqString(props.preq ? preqsToString(props.preq) : "");
-    props.setCoreqString(props.coreq ? preqsToString(props.coreq) : "");
-
-    document.getElementById("add-course")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  };
-
   return (
     <Draggable id={props.id} compact={props.compact} overlay={props.overlay} landed={props.landed}>
       {(isExpanded) => {
@@ -113,20 +73,26 @@ const MakerCard: FC<MakerCardProps> = (props) => {
                     flex flex-col items-center justify-center 
                     rounded-md
                     relative
-                    ${props.valid ? textColor : "text-black text-opacity-40"}
+                    ${
+                      props.locked
+                        ? "border border-dashed border-neutral3 bg-neutral1 text-gray-600 dark:border-gray-500 dark:bg-gray-600 dark:text-gray-200"
+                        : textColor
+                    }
                     ${props.problem ? "ring-2 ring-comp3 ring-offset-1 dark:ring-offset-gray-700" : ""}
                 `}
-          style={{
-            backgroundColor: props.valid
-              ? getBackgroundColor(
-                  props.color,
-                  getGroupColor(curriculum, props.code, props),
-                  hasFlag(curriculum, "isSciMath", props.code, props),
-                  props.isCS,
-                  props.isHSS
-                )
-              : "rgba(255, 111, 97, 0.7)",
-          }}
+          style={
+            props.locked
+              ? undefined
+              : {
+                  backgroundColor: getBackgroundColor(
+                    props.color,
+                    getGroupColor(curriculum, props.code, props),
+                    hasFlag(curriculum, "isSciMath", props.code, props),
+                    props.isCS,
+                    props.isHSS
+                  ),
+                }
+          }
         >
           <h1 className={`${compact ? "text-base" : "text-xl"} font-medium`}>
             {props.code}
@@ -143,11 +109,14 @@ const MakerCard: FC<MakerCardProps> = (props) => {
             {props.name}
           </p>
           {groupLabel && (
-            <p className={compact ? "text-[10px] leading-tight" : ""}>
-              {groupLabel}
+            <p className={compact ? "text-[10px] leading-tight" : ""}>{groupLabel}</p>
+          )}
+          {props.locked && !isExpanded && (
+            <p className="mt-1 w-28 line-clamp-3 text-center text-[11px] leading-tight">
+              🔒 {props.locked}
             </p>
           )}
-          {otherLabels && (
+          {otherLabels && !(props.locked && !isExpanded) && (
             <p
               className={
                 compact
@@ -188,12 +157,12 @@ const MakerCard: FC<MakerCardProps> = (props) => {
                   : "bg-white bg-opacity-60 text-black hover:bg-opacity-90"
               }`}
             >
-              {props.onAdd ? "+ Add to grid" : "Remove from grid"}
+              {props.onAdd ? `+ Add to ${props.addTo ?? "grid"}` : "Remove from grid"}
             </CardAction>
           )}
           {isExpanded && props.onToggleExtra && (
             <div
-              className={`${DETAIL_IN} absolute top-0 right-12 text-[10px] font-medium leading-none rounded-full p-1 border border-black border-opacity-30 ${
+              className={`${DETAIL_IN} absolute top-0 right-12 flex h-6 items-center rounded-full border border-black border-opacity-30 px-1.5 text-[10px] font-medium ${
                 props.isExtra ? "bg-black bg-opacity-30" : "bg-white bg-opacity-20"
               }`}
               onClick={(e) => {
@@ -214,15 +183,15 @@ const MakerCard: FC<MakerCardProps> = (props) => {
               EXT
             </div>
           )}
-          {isExpanded && (
+          {isExpanded && props.onEdit && (
             <div // because button cannot be a child of a button
               className={`${DETAIL_IN} absolute top-0 right-6 text-xs rounded-full p-1`}
-              onClick={handleEdit}
+              onClick={props.onEdit}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" && e.key !== " ") return;
                 e.preventDefault();
                 e.stopPropagation();
-                handleEdit();
+                props.onEdit?.();
               }}
               tabIndex={0}
               role="button"

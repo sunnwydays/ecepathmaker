@@ -36,12 +36,17 @@ export interface DraggableCardProps extends CourseCardProps {
 };
 
 export interface MakerCardProps extends DraggableCardProps {
-    valid: boolean;
     // Only for cards on the grid: switches the extra (EXT) flag
     onToggleExtra?: () => void;
     // Puts the card on the grid, or takes it off, without dragging
     onAdd?: () => void;
     onRemove?: () => void;
+    // Opens the course in the form
+    onEdit?: () => void;
+    // Where onAdd puts it, when that is known
+    addTo?: string;
+    // Why the course cannot be taken yet: greys the card out
+    locked?: string;
     // Why the course cannot be taken in the term it is in
     problem?: string;
     // Smaller card for a grid cell while the sixth column is visible
@@ -50,9 +55,6 @@ export interface MakerCardProps extends DraggableCardProps {
     overlay?: boolean;
     // The user just dropped this card here: it fades in
     landed?: boolean;
-    setCustomInfo: React.Dispatch<React.SetStateAction<CourseCardProps>>;
-    setPreqString: React.Dispatch<React.SetStateAction<string>>;
-    setCoreqString: React.Dispatch<React.SetStateAction<string>>;
 };
 
 export interface LayoutContextType {
@@ -155,24 +157,11 @@ export interface fulfillsCoreqProps {
     code: string;
 }
 
-export interface CourseGridProps {
-    setCustomInfo: React.Dispatch<React.SetStateAction<CourseCardProps>>;
-    setPreqString: React.Dispatch<React.SetStateAction<string>>;
-    setCoreqString: React.Dispatch<React.SetStateAction<string>>;
-}
-
 export interface ParseString {
     courses: CourseList;
     coursesOnGrid: CoursesOnGrid;
     coursesUsed: CoursesUsed;
     dependencies: Map<UniqueIdentifier, Set<UniqueIdentifier>>;
-}
-
-export interface PresetProps {
-    name: string;
-    index: number;
-    clicked?: boolean;
-    loadPreset: (index: number) => void;
 }
 
 export interface SubmitButtonProps {
@@ -194,12 +183,9 @@ export interface TextInputProps {
 }
 
 export interface CourseFormProps {
-    customInfo: CourseCardProps;
-    setCustomInfo: React.Dispatch<React.SetStateAction<CourseCardProps>>;
-    preqString: string;
-    setPreqString: React.Dispatch<React.SetStateAction<string>>;
-    coreqString: string;
-    setCoreqString: React.Dispatch<React.SetStateAction<string>>;
+    // A course to edit, a code to add (from the search), or ""
+    code: string;
+    onClose: () => void;
 }
 
 export interface FilterState {

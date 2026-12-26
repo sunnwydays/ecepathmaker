@@ -11,8 +11,7 @@ const Filter: FC<{
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   // The Maker has its own search box next to the courses
   hideSearch?: boolean;
-  onSubmit?: () => void;
-}> = ({ filters, setFilters, hideSearch = false, onSubmit }) => {
+}> = ({ filters, setFilters, hideSearch = false }) => {
   const curriculum = useCurriculum();
   const word = groupWord(curriculum);
 
@@ -35,24 +34,19 @@ const Filter: FC<{
     });
   };
   
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit?.();
-  };
-
   const resetFilters = () => setFilters({ ...defaultFilters });
 
   return (
     <div
       className={`
-        p-4 mt-4 bg-green1 dark:bg-green3 bg-opacity-50 dark:bg-opacity-70 
+        p-4 bg-green1 dark:bg-green3 bg-opacity-50 dark:bg-opacity-70 
         ${panelEdge} text-center items-center flex flex-col dark:text-gray-50
       `}
       data-testid="filter"
     >
       <form 
         className="flex gap-x-8 gap-y-4 justify-center items-center flex-wrap"
-        onSubmit={handleSubmit}
+        onSubmit={(e) => e.preventDefault()}
       >
         <h2 className="font-semibold text-xl">Filter</h2>
         <button

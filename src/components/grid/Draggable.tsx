@@ -42,18 +42,12 @@ const Draggable:FC<DraggableProps> = (props) => {
     const [isExpanded, setIsExpanded] = useState(false);
     const elRef = useRef<HTMLButtonElement | null>(null);
 
-  const {attributes, listeners, setNodeRef, transform,isDragging} = useDraggable({
+  const {attributes, listeners, setNodeRef, isDragging} = useDraggable({
     id: props.id,
   });
-  const style = transform ? {
-    transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-    touchAction: isDragging ? "none" : "auto",
-  } : {
-    touchAction: isDragging ? "none" : "auto",
-  };
 
   // The overlay and the card it was lifted from share this id, so both report
-  // isDragging; `overlay` tells them apart.
+  // isDragging; `overlay` tells them apart. The card itself stays where it is.
   const styleClasses = `
     ${
       isDragging
@@ -92,7 +86,7 @@ const Draggable:FC<DraggableProps> = (props) => {
   return (
     <button
       ref={setRefs}
-      style={style}
+      style={{ touchAction: isDragging ? "none" : "auto" }}
       className={styleClasses}
       {...listeners}
       {...attributes}

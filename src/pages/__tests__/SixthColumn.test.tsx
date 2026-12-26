@@ -11,7 +11,7 @@ const renderMaker = () =>
     );
 
 const loadString = (str: string) => {
-    fireEvent.change(screen.getByPlaceholderText('Layout string'), { target: { value: str } });
+    fireEvent.change(screen.getByTestId('string-input'), { target: { value: str } });
     fireEvent.click(screen.getByTestId('load-layout'));
 };
 

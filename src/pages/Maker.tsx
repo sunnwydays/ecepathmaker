@@ -1,22 +1,23 @@
-import { useState } from "react";
-import { CircleHelp, ClipboardPaste } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ClipboardPaste } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { CourseCardProps } from "../types/types";
 import {
   CourseForm,
   CourseGrid,
   ImportMagellan,
-  LoadLayout,
   MagellanView,
-  SaveLayout,
   ViewToggle,
 } from "../utils/componentImports";
 import Seo from "../components/seo/Seo";
-import GettingStarted from "../components/info/GettingStarted";
+import SavedPlans from "../components/forms/SavedPlans";
+import PlanActions from "../components/grid/PlanActions";
+import HowItWorks from "../components/info/HowItWorks";
+import SetupCard from "../components/info/SetupCard";
 import { useLayoutContext, useWidePage } from "../components/layout/Layout";
 import { iconButton } from "../styles/ui";
 
 const GUIDE_KEY = "hideGuide";
+const guideDone = () => localStorage.getItem(GUIDE_KEY) === "true";
 
 const VIEWS = [
   { id: "grid", label: "Planner grid" },
@@ -25,42 +26,46 @@ const VIEWS = [
 
 const Maker = () => {
   useWidePage();
-
-  // Open for someone with nothing planned. It stays until closed, so that the
-  // grid does not jump when the first course lands on it.
   const { coursesOnGrid } = useLayoutContext();
-  const [showGuide, setShowGuide] = useState(
-    () =>
-      localStorage.getItem(GUIDE_KEY) !== "true" &&
-      Object.values(coursesOnGrid).every((code) => !code)
-  );
-  const toggleGuide = (show: boolean) => {
-    setShowGuide(show);
-    localStorage.setItem(GUIDE_KEY, String(!show));
-  };
+  const planned = Object.values(coursesOnGrid).filter(Boolean).length;
 
-  const [showImport, setShowImport] = useState(false);
+  // One at a time above the grid. The setup is for someone with nothing planned.
+  const [panel, setPanel] = useState<"setup" | "import" | "how" | null>(() =>
+    guideDone() || planned ? null : "setup"
+  );
+  // Whether the grid holds the example plan, loaded a moment ago
+  const [example, setExample] = useState(false);
+  const closeGuide = () => {
+    setPanel(null);
+    setExample(false);
+    localStorage.setItem(GUIDE_KEY, "true");
+  };
+  // The guide goes on after the import, for someone who came from the setup
+  const closeImport = () => setPanel(guideDone() ? null : "how");
+
+  // Courses that arrive together (from the account, or a saved plan) are not a
+  // first visit. One by one the setup stays, so that the grid does not jump.
+  const plannedBefore = useRef(planned);
+  useEffect(() => {
+    if (panel === "setup" && planned > plannedBefore.current + 1) closeGuide();
+    plannedBefore.current = planned;
+  }, [panel, planned]);
 
   // In the URL so that a reload halfway through filling in Magellan stays here
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get("view") === "magellan" ? "magellan" : "grid";
+  const setView = (id: "grid" | "magellan") =>
+    setSearchParams(id === "magellan" ? { view: id } : {}, { replace: true });
+  // The link to the Magellan view is far down the page
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
-  // Course info for custom course
-  const [customInfo, setCustomInfo] = useState<CourseCardProps>({
-    code: "",
-    name: "",
-    preq: [],
-    streams: [],
-    color: "",
-    isCS: false,
-    isHSS: false,
-    isSciMath: false,
-    isArtSci: false,
-    onlyF: false,
-    onlyS: false,
-  });
-  const [preqString, setPreqString] = useState("");
-  const [coreqString, setCoreqString] = useState("");
+  const importing = view === "grid" && panel === "import";
+  const [showSaved, setShowSaved] = useState(false);
+  // The course that is open in the form, or "" for a new one
+  const [editing, setEditing] = useState<string | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   return (
     <div>
@@ -68,80 +73,53 @@ const Maker = () => {
         path="/"
         description="UofT Magellan move over, plan your upper-year ECE courses on a drag-and-drop grid that tracks requirements without wait"
       />
-      <div className="flex items-start justify-between">
-        <ViewToggle
-          label="View"
-          options={VIEWS}
-          value={view}
-          onChange={(id) =>
-            setSearchParams(id === "magellan" ? { view: id } : {}, { replace: true })
-          }
-        />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ViewToggle label="View" options={VIEWS} value={view} onChange={setView} />
+          <button
+            type="button"
+            aria-expanded={importing}
+            onClick={() => {
+              setView("grid");
+              if (importing) closeImport();
+              else setPanel("import");
+            }}
+            className={`gap-2 text-sm dark:text-gray-50 ${iconButton}`}
+          >
+            <ClipboardPaste aria-hidden className="size-4" />
+            Import from Magellan
+          </button>
+        </div>
         {view === "grid" && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-expanded={showImport}
-              onClick={() => setShowImport(!showImport)}
-              className={`gap-2 text-sm dark:text-gray-50 ${iconButton}`}
-            >
-              <ClipboardPaste aria-hidden className="size-4" />
-              Import from Magellan
-            </button>
-            {!showGuide && (
-              <button
-                type="button"
-                onClick={() => toggleGuide(true)}
-                className={`gap-2 text-sm dark:text-gray-50 ${iconButton}`}
-              >
-                <CircleHelp aria-hidden className="size-4" />
-                How it works
-              </button>
-            )}
-          </div>
+          <PlanActions
+            gridRef={gridRef}
+            onSavedPlans={() => setShowSaved(true)}
+            showsHelp={panel === "how"}
+            onHelp={() => (panel === "how" ? closeGuide() : setPanel("how"))}
+          />
         )}
       </div>
       {/* Hidden, not unmounted, so the filters are still set on the way back */}
       <div className={view === "grid" ? "" : "hidden"}>
-        {showImport && <ImportMagellan onClose={() => setShowImport(false)} />}
-        {showGuide && <GettingStarted onDismiss={() => toggleGuide(false)} />}
-        <CourseGrid
-          setCustomInfo={setCustomInfo}
-          setPreqString={setPreqString}
-          setCoreqString={setCoreqString}
-        />
+        {panel === "setup" && (
+          <SetupCard
+            onPaste={() => setPanel("import")}
+            onDone={(loadedExample) => {
+              setExample(loadedExample);
+              setPanel("how");
+            }}
+            onClose={closeGuide}
+          />
+        )}
+        {panel === "import" && <ImportMagellan onClose={closeImport} />}
+        {panel === "how" && <HowItWorks example={example && planned > 0} onClose={closeGuide} />}
+        <CourseGrid gridRef={gridRef} onEdit={setEditing} />
       </div>
       {view === "magellan" && <MagellanView />}
-      <hr className={`mt-8 stroke-2 ${view === "grid" ? "" : "hidden"}`} />
-      <div
-        className={`${
-          view === "grid" ? "grid" : "hidden"
-        } md:grid-cols-2 grid-cols-1 gap-x-16 dark:text-gray-50`}
-      >
-        <div>
-          <h2 className="mt-10 mb-4 text-2xl font-semibold">Load layout</h2>
-          <p className=" mb-2 max-w-xl">
-            Open one of your saved slots, or paste a layout string (from your own
-            backup or a friend)
-          </p>
-          <LoadLayout />
-          <h2 className="mt-8 mb-4 text-2xl font-semibold">Save layout</h2>
-          <p className="mb-2 max-w-xl">
-            Your grid already saves itself in this browser. Save it to a slot to
-            compare different plans, or copy this string to back it up or share
-            it. Sign in to get everything on your other devices.
-          </p>
-          <SaveLayout />
-        </div>
-        <CourseForm
-          customInfo={customInfo}
-          setCustomInfo={setCustomInfo}
-          preqString={preqString}
-          setPreqString={setPreqString}
-          coreqString={coreqString}
-          setCoreqString={setCoreqString}
-        />
-      </div>
+      <SavedPlans open={showSaved} onClose={() => setShowSaved(false)} />
+      {editing !== null && (
+        <CourseForm key={editing} code={editing} onClose={() => setEditing(null)} />
+      )}
     </div>
   );
 };

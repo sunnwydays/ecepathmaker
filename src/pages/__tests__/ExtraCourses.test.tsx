@@ -5,7 +5,7 @@ import { getRow } from '../../test-utils/getRow';
 import { MemoryRouter } from 'react-router-dom';
 
 const loadString = (str: string) => {
-    fireEvent.change(screen.getByPlaceholderText('Layout string'), { target: { value: str } });
+    fireEvent.change(screen.getByTestId('string-input'), { target: { value: str } });
     fireEvent.click(screen.getByTestId('load-layout'));
 };
 
@@ -14,8 +14,6 @@ const storedCourse = (code: string) => JSON.parse(localStorage.getItem('courses'
 describe('Extra (EXT) courses on the grid', () => {
     beforeEach(() => {
         localStorage.clear();
-        // jsdom has no scrollIntoView, which the edit button calls
-        Element.prototype.scrollIntoView = jest.fn();
         render(
             <MemoryRouter><Layout>
                 <Maker />
@@ -61,7 +59,7 @@ describe('Extra (EXT) courses on the grid', () => {
         expand('CST000');
         fireEvent.click(within(grid()).getByTestId('toggle-ext'));
         fireEvent.click(within(grid()).getByText('✏️'));
-        fireEvent.click(screen.getByText('Add/Update Course'));
+        fireEvent.click(screen.getByText('Save course'));
         expect(within(grid()).getByTestId('ext-badge')).toBeInTheDocument();
         expect(storedCourse('CST000').isExtra).toBe(true);
     });

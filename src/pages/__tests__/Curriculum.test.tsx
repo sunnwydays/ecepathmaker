@@ -60,7 +60,7 @@ const pick = (id: string) =>
     fireEvent.change(screen.getByTestId('curriculum-picker'), { target: { value: id } });
 
 const loadString = (str: string) => {
-    fireEvent.change(screen.getByPlaceholderText('Layout string'), { target: { value: str } });
+    fireEvent.change(screen.getByTestId('string-input'), { target: { value: str } });
     fireEvent.click(screen.getByTestId('load-layout'));
 };
 
@@ -226,6 +226,7 @@ describe('Curriculum picker on the Maker page', () => {
 
     it('hides the stream checkboxes in the course form under a 2026 curriculum', () => {
         renderMaker();
+        fireEvent.click(screen.getByText('Custom course'));
         expect(screen.getByTestId('stream-1')).toBeInTheDocument();
         pick('cpe-2026');
         expect(screen.queryByTestId('stream-1')).not.toBeInTheDocument();
@@ -240,10 +241,11 @@ describe('Custom courses with a group', () => {
     });
 
     const addCustom = (code: string, groupTestId?: string) => {
+        fireEvent.click(screen.getByText('Custom course'));
         fireEvent.change(screen.getByTestId('code-input'), { target: { value: code } });
         fireEvent.change(screen.getByPlaceholderText('Course Name'), { target: { value: 'Custom thing' } });
         if (groupTestId) fireEvent.click(screen.getByTestId(groupTestId));
-        fireEvent.click(screen.getByText('Add/Update Course'));
+        fireEvent.click(screen.getByText('Save course'));
     };
 
     it('adds a Group B course through the form, labelled, coloured and filterable', () => {
@@ -288,15 +290,18 @@ describe('Custom courses with a group', () => {
         pick('ele-2026');
         addCustom('XYZ123', 'group-B');
         pick('ece-pre2026');
-        expect(screen.getByTestId('stream-1')).toBeInTheDocument();
-        expect(screen.queryByTestId('group-B')).not.toBeInTheDocument();
         const card = within(screen.getByTestId('bucket')).getByText('XYZ123').closest('article') as HTMLElement;
         expect(within(card).queryByText(/^(Area|Group)s? [1-6A-C]/)).not.toBeInTheDocument();
+        fireEvent.click(within(card).getByText('XYZ123'));
+        fireEvent.click(screen.getByLabelText('Edit XYZ123'));
+        expect(screen.getByTestId('stream-1')).toBeInTheDocument();
+        expect(screen.queryByTestId('group-B')).not.toBeInTheDocument();
     });
 
     it('shows the calendar group read-only for an official course code', () => {
         renderMaker();
         pick('ele-2026');
+        fireEvent.click(screen.getByText('Custom course'));
         fireEvent.change(screen.getByTestId('code-input'), { target: { value: 'ECE335' } });
         expect(screen.getByText('Group A (set by the calendar)')).toBeInTheDocument();
         expect(screen.queryByTestId('group-B')).not.toBeInTheDocument();
